@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Caderno" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">#FBFBF7</item>
+        <item name="android:navigationBarColor">#FBFBF7</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

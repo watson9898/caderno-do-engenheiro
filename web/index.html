@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Caderno do Engenheiro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <button id="btnHome" class="tb-btn" title="Sumário" aria-label="Sumário">☰</button>
+  <div class="brand"><span class="brand-t">Caderno do Engenheiro</span><span id="who" class="brand-s"></span></div>
+  <button id="btnTheme" class="tb-btn" title="Trocar papel claro/escuro" aria-label="Tema">◐</button>
+  <button id="btnNotes" class="tb-btn tb-notes" title="Anotações" aria-label="Anotações">✎ <span>Anotações</span></button>
+</header>
+<main id="app"></main>
+<aside id="notes" class="drawer" aria-hidden="true">
+  <div class="drawer-h"><b>✎ Minhas anotações</b><button id="btnNotesClose" class="tb-btn" aria-label="Fechar">✕</button></div>
+  <div class="drawer-b">
+    <label class="lbl">Caderno geral (fórmulas, dúvidas, resumos)</label>
+    <textarea id="notesGeral" class="ruled" rows="10" placeholder="Escreva aqui o que quiser guardar…"></textarea>
+    <div class="lbl" style="margin-top:14px">Anotações das questões</div>
+    <input id="notesSearch" class="search" placeholder="Buscar nas anotações…">
+    <div id="notesList"></div>
+  </div>
+</aside>
+<div id="modal" class="modal hidden"><div class="modal-c" id="modalC"></div></div>
+<script src="math.js"></script>
+<script src="topics1.js"></script>
+<script src="topics2.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

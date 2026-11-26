@@ -1,0 +1,428 @@
+// ===== Caderno do Engenheiro — interface =====
+'use strict';
+const KEY = 'cadernoEng.v1';
+const NEED = 8;            // acertos para concluir um nível
+const LEVELS = 5;
+const UNLOCK_AT = 2;       // nível do tópico anterior que libera o próximo
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- estado ----------
+let S = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.name) return Object.assign(blank(), s); } catch (e) { /* vazio */ }
+  return blank();
+}
+function blank() { return { name: '', theme: 'light', prog: {}, unlocked: {}, stats: { ok: 0, err: 0, help: 0 }, notes: { geral: '', q: [] }, last: null, created: Date.now() }; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+const P = id => (S.prog[id] = S.prog[id] || { lv: 0, pts: 0, cur: 1, n: 0 });
+const tIndex = id => TOPICS.findIndex(t => t.id === id);
+function isUnlocked(i) { if (i === 0) return true; const t = TOPICS[i]; if (S.unlocked[t.id]) return true; return P(TOPICS[i - 1].id).lv >= UNLOCK_AT; }
+function totalDone() { return TOPICS.reduce((s, t) => s + P(t.id).lv, 0); }
+
+// ---------- navegação ----------
+const stack = [];
+function go(fn, ...args) { stack.push([fn, args]); fn(...args); window.scrollTo(0, 0); }
+function back() {
+  if (!$('#modal').classList.contains('hidden')) { closeModal(); return true; }
+  if ($('#notes').classList.contains('open')) { toggleNotes(false); return true; }
+  if (stack.length > 1) { stack.pop(); const [fn, args] = stack[stack.length - 1]; fn(...args); return true; }
+  return false;
+}
+window.appBack = () => back();
+function home() { stack.length = 0; go(viewHome); }
+
+// ---------- tela: boas-vindas ----------
+function viewWelcome() {
+  $('#app').innerHTML = `<div class="sheet margin welcome">
+    <h1>Bem-vindo ao seu caderno</h1>
+    <p class="muted">Matemática do zero até Cálculo 3 e Análise de Sinais — no seu ritmo.</p>
+    <label for="nm"><b>Qual é o seu nome?</b></label><br>
+    <input id="nm" maxlength="40" autocomplete="given-name" placeholder="Seu nome">
+    <br><button class="btn primary" id="go">Começar</button></div>`;
+  const nm = $('#nm'); nm.focus();
+  const start = () => { const v = nm.value.trim(); if (!v) { nm.focus(); return; } S.name = v; save(); updateTop(); home(); };
+  $('#go').onclick = start; nm.onkeydown = e => { if (e.key === 'Enter') start(); };
+}
+
+// ---------- tela: sumário ----------
+function viewHome() {
+  const done = totalDone(), max = TOPICS.length * LEVELS; const pct = Math.round(done / max * 100);
+  let html = `<div class="sheet margin"><h2>Olá, ${esc(S.name)}!</h2>
+    <div class="row small muted" style="margin-bottom:6px">Progresso geral: ${done} de ${max} níveis (${pct}%)</div>
+    <div class="progressbar"><i style="width:${pct}%"></i></div>
+    <div style="margin-top:8px"><span class="stat">acertos <b>${S.stats.ok}</b></span><span class="stat">erros <b>${S.stats.err}</b></span><span class="stat">ajudas <b>${S.stats.help}</b></span></div>
+    <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · nível ${S.last.lv}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
+    <button class="btn ghost" id="how">Como funciona</button></div></div>`;
+  for (const m of MODULES) {
+    html += `<div class="mod-h">${m.title}</div>`;
+    TOPICS.forEach((t, i) => {
+      if (t.mod !== m.id) return; const p = P(t.id); const un = isUnlocked(i);
+      const dots = Array.from({ length: LEVELS }, (_, k) => `<i class="${k < p.lv ? 'on' : (k === p.lv && p.pts > 0 ? 'half' : '')}"></i>`).join('');
+      html += `<button class="topic ${un ? '' : 'locked'}" data-i="${i}"><span class="num">${i + 1}</span><span class="tt">${esc(t.title)}</span>${un ? `<span class="dots">${dots}</span>` : '🔒'}</button>`;
+    });
+  }
+  $('#app').innerHTML = html;
+  document.querySelectorAll('.topic').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
+  $('#cont').onclick = () => { if (S.last) { const i = tIndex(S.last.id); go(viewTopic, i); go(viewPractice, i, S.last.lv); } else go(viewTopic, 0); };
+  $('#how').onclick = () => openModal(`<h3>Como funciona</h3><ol class="small">
+    <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
+    <li>Concluindo o <b>nível ${UNLOCK_AT}</b> de um tópico, o próximo tópico é liberado.</li>
+    <li>As questões são geradas na hora — são <b>milhares</b>, nunca acabam.</li>
+    <li>Travou? Toque em <b>Ajuda</b>: primeiro vem uma dica, depois o passo a passo. Se ver o passo a passo, a questão não conta ponto (mas você aprende!).</li>
+    <li>Respostas vão nos <b>quadradinhos</b>: fração tem numerador em cima e denominador embaixo.</li>
+    <li>Gráficos já vêm prontos: você desenha retas (2 toques) e curvas (caneta).</li>
+    <li>Em cada questão há um espaço para anotar <b>como você chegou</b> na resposta e um rascunho para escrever à mão. Tudo fica em ✎ Anotações.</li>
+    <li>Já sabe um assunto? Toque num tópico bloqueado e faça a <b>prova de nivelamento</b>.</li></ol>
+    <button class="btn primary" onclick="closeModal()">Entendi</button>`);
+}
+
+function lockedModal(i) {
+  const t = TOPICS[i], prev = TOPICS[i - 1];
+  openModal(`<h3>🔒 ${esc(t.title)}</h3><p>Para liberar, conclua o nível ${UNLOCK_AT} de <b>${esc(prev.title)}</b>.</p>
+    <p class="small muted">Já domina este assunto? Faça a prova de nivelamento: 5 questões do nível 3, sem ajuda. Acertando 4, o tópico é liberado direto no nível 3.</p>
+    <div class="actions"><button class="btn primary" id="mTest">Fazer a prova</button><button class="btn" id="mLesson">Só ler a lição</button><button class="btn ghost" onclick="closeModal()">Voltar</button></div>`);
+  $('#mTest').onclick = () => { closeModal(); go(viewPractice, i, 3, 'prova'); };
+  $('#mLesson').onclick = () => { closeModal(); go(viewTopic, i, true); };
+}
+
+// ---------- tela: tópico (lição + níveis) ----------
+function viewTopic(i, readOnly) {
+  const t = TOPICS[i], p = P(t.id); const un = isUnlocked(i);
+  let lv = '';
+  for (let L = 1; L <= LEVELS; L++) {
+    const avail = un && L <= p.lv + 1; const done = L <= p.lv;
+    lv += `<button class="btn ${L === p.lv + 1 && avail ? 'primary' : ''}" data-l="${L}" ${avail ? '' : 'disabled'}>${done ? '✓ ' : ''}${L}</button>`;
+  }
+  $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Tópico ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h2>${esc(t.title)}</h2>
+    <div class="lesson">${t.lesson}</div></div>
+    <div class="sheet"><h3>Praticar</h3><p class="small muted">Escolha o nível (cada um pede ${NEED} acertos). ${p.lv >= LEVELS ? 'Tópico completo — pode treinar à vontade!' : ''}</p>
+    <div class="levels">${lv}</div>
+    <div class="actions"><button class="btn ghost" id="exemplo">Ver um exemplo resolvido</button><button class="btn ghost" id="voltar">← Sumário</button></div></div>`;
+  document.querySelectorAll('.levels .btn').forEach(b => b.onclick = () => go(viewPractice, i, +b.dataset.l));
+  $('#voltar').onclick = home;
+  $('#exemplo').onclick = () => {
+    const q = t.gen(Math.max(1, Math.min(p.lv + 1, LEVELS)), makeRng(Date.now() >>> 0));
+    openModal(`<h3>Exemplo resolvido</h3><div class="prompt">${q.html}</div>${q.graph || q.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
+      <div class="help"><b>Resolução:</b><ol>${q.steps.map(s => `<li>${s}</li>`).join('')}</ol></div><div class="actions"><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
+    if (q.graph || q.ans.t === 'draw') { const pl = new Plot($('#exPlot'), (q.graph || q.ans).view, false); (q.graph ? q.graph.fns : []).forEach(f => pl.fns.push(f)); if (q.ans.t === 'draw') pl.answer = q.ans.f; pl.draw(); }
+  };
+}
+
+// ---------- tela: prática ----------
+let cur = null;   // questão atual
+function viewPractice(i, L, mode) {
+  const t = TOPICS[i]; const p = P(t.id); const prova = mode === 'prova';
+  if (!prova) { S.last = { id: t.id, lv: L }; save(); }
+  const sess = prova ? (cur && cur.prova && cur.i === i ? cur.sess : { n: 0, ok: 0, total: 5, need: 4 }) : null;
+  const n = prova ? sess.n : (p.cur === L ? p.n : 0);
+  if (!prova && p.cur !== L) { p.cur = L; p.n = 0; save(); }
+  const seed = hashStr(`${t.id}|${L}|${n}|${S.name}|${prova ? 'prova' + S.created : S.created}`);
+  const q = t.gen(L, makeRng(seed));
+  const qid = `${t.id}-${L}-${seed.toString(36)}`;
+  cur = { i, L, t, q, qid, tries: 0, helpLv: 0, prova, sess, done: false };
+
+  const ptsHtml = prova ? `Prova ${sess.n + 1}/${sess.total} · acertos ${sess.ok}` : L !== p.lv + 1 ? '<span class="small muted">revisão</span>' : `<span class="pts">${Array.from({ length: NEED }, (_, k) => `<i class="${k < p.pts ? 'on' : ''}"></i>`).join('')}</span>`;
+  const existing = S.notes.q.find(x => x.id === qid);
+  $('#app').innerHTML = `<div class="sheet margin">
+    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${i + 1}. ${esc(t.title)} · nível ${L}${prova ? ' · PROVA' : ''}</span>${ptsHtml}</div>
+    <div class="prompt">${q.html}</div>
+    ${q.graph && q.ans.t !== 'draw' ? '<div class="plotwrap"><canvas class="plot" id="gPlot" width="520" height="520"></canvas></div>' : ''}
+    <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
+    <div class="actions"><button class="btn primary" id="check">Conferir</button>${prova ? '' : '<button class="btn" id="help">Ajuda</button><button class="btn ghost" id="lesson">Lição</button>'}</div>
+    <div id="fb"></div><div id="helpbox"></div></div>
+    <div class="sheet"><label class="lbl" for="qnote">Como cheguei nesta resposta (anotação da questão)</label>
+    <textarea id="qnote" class="ruled" rows="4" placeholder="Escreva seu raciocínio, a fórmula usada, onde errou…">${esc(existing ? existing.note : '')}</textarea>
+    <div class="actions"><button class="btn small ghost" id="scrBtn">✍ Rascunho à mão</button></div><div id="scr"></div></div>`;
+  $('#bk').onclick = () => back();
+  if (q.graph && q.ans.t !== 'draw') { const pl = new Plot($('#gPlot'), q.graph.view, false); q.graph.fns.forEach(f => pl.fns.push(f)); pl.draw(); }
+  renderAnswer(q.ans, q);
+  $('#check').onclick = check;
+  if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h3>${esc(t.title)}</h3><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
+  const qn = $('#qnote'); let tmr; qn.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => saveQNote(qn.value), 400); };
+  $('#scrBtn').onclick = toggleScratch;
+}
+
+function saveQNote(text) {
+  const c = cur; if (!c) return; let e = S.notes.q.find(x => x.id === c.qid);
+  if (!text.trim()) { if (e) S.notes.q = S.notes.q.filter(x => x !== e); save(); return; }
+  if (!e) { e = { id: c.qid, topic: c.t.title, lv: c.L, q: stripTags(c.q.html).slice(0, 240), note: '', date: Date.now(), ok: null }; S.notes.q.unshift(e); }
+  e.note = text; e.date = Date.now(); save();
+}
+
+// ---------- campos de resposta ----------
+let lastInput = null;
+function cellInput(cls = '', ph = '') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="${ph}">`; }
+function renderAnswer(a, q) {
+  const box = $('#ans'); let h = '';
+  const keysNum = ['−', '/', ',', '√(', 'π', 'e', '(', ')', '^'];
+  const keysExpr = ['x', '^', '²', '/', '(', ')', '√(', 'π', 'e^(', 'sen(', 'cos(', 'ln('];
+  if (a.t === 'num') h = `<span class="field">${a.lab || 'R ='} ${cellInput()}</span>`;
+  else if (a.t === 'frac') h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num')}<span class="bar"></span>${cellInput('', 'den')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`;
+  else if (a.t === 'fields') h = a.f.map(f => `<span class="field">${f.lab} ${cellInput()}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : '');
+  else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`)}<div class="preview" id="pv"></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
+  else if (a.t === 'mat') h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, () => cellInput()).join('')}</div>`;
+  else if (a.t === 'choice') h = `<div class="choices">${a.o.map((o, k) => `<button class="choice" data-k="${k}">${o}</button>`).join('')}</div>`;
+  else if (a.t === 'draw') h = `<canvas class="plot" id="dPlot" width="520" height="520"></canvas>
+    <div class="tools"><button class="btn small on" data-tool="line">／ Reta (2 toques)</button><button class="btn small" data-tool="pen">✎ Caneta (curva)</button><button class="btn small" id="undo">↶ Desfazer</button><button class="btn small" id="clr">Limpar</button></div>
+    <div class="small muted">Reta: toque em dois pontos (encaixa na grade). Curva: arraste o dedo de uma ponta à outra.</div>`;
+  const keys = a.t === 'expr' ? keysExpr.map(k => k === 'x' && a.vars[0] !== 'x' ? a.vars[0] : k) : keysNum;
+  if (['num', 'frac', 'fields', 'expr', 'mat'].includes(a.t)) h += `<div class="keys">${keys.map(k => `<button data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k}</button>`).join('')}<button data-k="⌫">⌫</button></div>`;
+  box.innerHTML = h;
+  box.querySelectorAll('input.cell').forEach((el, k) => {
+    el.onfocus = () => (lastInput = el);
+    el.onkeydown = e => { if (e.key === 'Enter') { const all = [...box.querySelectorAll('input.cell')]; if (k < all.length - 1) all[k + 1].focus(); else check(); } };
+    if (a.t === 'expr') el.oninput = () => { $('#pv').innerHTML = prettyExpr(el.value); };
+  });
+  const first = box.querySelector('input.cell'); lastInput = first;
+  box.querySelectorAll('.keys button').forEach(b => b.onclick = e => { e.preventDefault(); insertKey(b.dataset.k); });
+  box.querySelectorAll('.keys button').forEach(b => b.onmousedown = e => e.preventDefault());
+  if (a.t === 'choice') box.querySelectorAll('.choice').forEach(b => b.onclick = () => { box.querySelectorAll('.choice').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); cur.choice = +b.dataset.k; });
+  if (a.t === 'draw') {
+    const pl = new Plot($('#dPlot'), a.view, true); (q.graph ? q.graph.fns : []).forEach(f => pl.fns.push(f)); pl.draw(); cur.plot = pl;
+    box.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-tool]').forEach(x => x.classList.remove('on')); b.classList.add('on'); pl.tool = b.dataset.tool; pl.pending = null; pl.draw(); });
+    pl.tool = a.kind === 'line' ? 'line' : 'pen';
+    box.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === pl.tool));
+    $('#undo').onclick = () => { pl.strokes.pop(); pl.pending = null; pl.draw(); }; $('#clr').onclick = () => { pl.strokes = []; pl.pending = null; pl.draw(); };
+  }
+  if (first && window.matchMedia('(pointer:fine)').matches) first.focus();
+}
+function insertKey(k) {
+  const el = lastInput; if (!el) return;
+  if (k === '⌫') { const s = el.selectionStart, e2 = el.selectionEnd; if (s === e2 && s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(e2); el.setSelectionRange(s - 1, s - 1); } else { el.value = el.value.slice(0, s) + el.value.slice(e2); el.setSelectionRange(s, s); } }
+  else { const ins = k === '−' ? '-' : k; const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length; el.value = el.value.slice(0, s) + ins + el.value.slice(e2); el.setSelectionRange(s + ins.length, s + ins.length); }
+  el.dispatchEvent(new Event('input')); el.focus();
+}
+function prettyExpr(s) {
+  if (!s.trim()) return '';
+  let h = esc(s).replace(/\*/g, '·').replace(/sqrt|raiz/g, '√').replace(/pi/g, 'π').replace(/-/g, '−').replace(/sin/g, 'sen');
+  h = h.replace(/\^\(([^()]*)\)/g, '<sup>$1</sup>').replace(/\^(−?[0-9a-zπ.,/]+)/g, '<sup>$1</sup>');
+  let ok = true; try { compile(s); } catch (e) { ok = false; }
+  return `${h} ${ok ? '' : '<span class="small">(incompleta)</span>'}`;
+}
+
+// ---------- correção ----------
+function readCells() { return [...$('#ans').querySelectorAll('input.cell')].map(e => e.value.trim()); }
+function grade() {
+  const a = cur.q.ans; const v = readCells();
+  if (a.t === 'num') return checkNum(v[0], a.v);
+  if (a.t === 'fields') {
+    if (v.some(x => !x)) return { ok: false, msg: 'Preencha todos os quadradinhos.' };
+    let vals; try { vals = v.map(evalNum); } catch (e) { return { ok: false, msg: 'Não entendi: ' + e.message }; }
+    if (!a.unordered) { const bad = a.f.findIndex((f, k) => !close(vals[k], f.v, v[k])); return bad < 0 ? { ok: true } : { ok: false, msg: a.f.length > 1 ? `Confira: ${stripTags(a.f[bad].lab)}` : '' }; }
+    const rest = a.f.map(f => f.v); for (let k = 0; k < vals.length; k++) { const j = rest.findIndex(r => close(vals[k], r, v[k])); if (j < 0) return { ok: false }; rest.splice(j, 1); } return { ok: true };
+  }
+  if (a.t === 'frac') {
+    let [ns, ds] = v; if (!ns) return { ok: false, msg: 'Escreva o numerador.' };
+    if (!ds && ns.includes('/')) [ns, ds] = ns.split('/');
+    let n, d; try { n = evalNum(ns); d = ds ? evalNum(ds) : 1; } catch (e) { return { ok: false, msg: 'Não entendi: ' + e.message }; }
+    if (d === 0) return { ok: false, msg: 'Denominador não pode ser zero.' };
+    if (!close(n / d, a.n / a.d, '')) return { ok: false };
+    if (a.simp && Number.isInteger(n) && Number.isInteger(d) && gcd(n, d) !== 1) return { ok: false, msg: 'O valor está certo, mas dá para simplificar mais!', near: true };
+    if (!Number.isInteger(n) || !Number.isInteger(d)) return { ok: false, msg: 'Escreva com números inteiros em cima e embaixo.', near: true };
+    return { ok: true };
+  }
+  if (a.t === 'expr') return checkExpr(v[0], a.v, a.vars, a.anti, a.domain);
+  if (a.t === 'mat') { if (v.some(x => !x)) return { ok: false, msg: 'Preencha todas as posições.' }; try { const f = a.v.flat(); return { ok: v.every((x, k) => close(evalNum(x), f[k], x)) }; } catch (e) { return { ok: false, msg: 'Não entendi: ' + e.message }; } }
+  if (a.t === 'choice') return cur.choice == null ? { ok: false, msg: 'Escolha uma opção.' } : { ok: cur.choice === a.c };
+  if (a.t === 'draw') return checkDrawing(cur.plot.strokes, a.f, a.view, a.dom);
+  return { ok: false };
+}
+function check() {
+  const c = cur; if (c.done) { next(); return; }
+  const r = grade(); const fb = $('#fb');
+  if (!r.ok && r.msg && !r.near && /Preencha|Escreva|Escolha|Desenhe|Não entendi|cobre pouco/.test(r.msg)) { fb.innerHTML = `<div class="feedback bad">${esc(r.msg)}</div>`; return; }
+  c.tries++;
+  if (r.ok) {
+    c.done = true; S.stats.ok++;
+    const counted = c.helpLv < 2;
+    let msg = counted ? '✓ Certo!' : '✓ Certo — mas como você viu o passo a passo, esta não conta ponto.';
+    if (c.prova) { c.sess.ok++; }
+    else if (counted) { const p = P(c.t.id); if (c.L === p.lv + 1) { p.pts++; const dots = document.querySelectorAll('.pts i'); if (dots[p.pts - 1]) dots[p.pts - 1].classList.add('on'); } }
+    markNote(true); save();
+    fb.innerHTML = `<div class="feedback ok">${msg}</div>`;
+    if (c.plot) { c.plot.answer = c.q.ans.f; c.plot.draw(); }
+    $('#check').textContent = 'Próxima →';
+    if (!c.prova && !$('#helpbox').innerHTML) $('#helpbox').innerHTML = `<button class="btn small ghost" id="seeSol">Ver resolução completa</button>`;
+    const ss = $('#seeSol'); if (ss) ss.onclick = () => showSteps(false);
+    afterCorrect();
+  } else {
+    S.stats.err++; markNote(false); save();
+    if (c.prova) { c.done = true; fb.innerHTML = `<div class="feedback bad">✗ Errado.</div>`; showSteps(false); $('#check').textContent = 'Próxima →'; return; }
+    const extra = c.tries >= 2 ? ' Use a Ajuda — ver o passo a passo é a melhor forma de aprender.' : ' Tente de novo.';
+    fb.innerHTML = `<div class="feedback bad">✗ Ainda não. ${esc(r.msg || '')}${extra}</div>`;
+  }
+}
+function markNote(ok) { const e = S.notes.q.find(x => x.id === cur.qid); if (e) e.ok = ok; }
+function afterCorrect() {
+  const c = cur; if (c.prova) return;
+  const p = P(c.t.id);
+  if (c.L === p.lv + 1 && p.pts >= NEED) {
+    p.lv = c.L; p.pts = 0; p.n = 0; save();
+    const nextT = TOPICS[c.i + 1]; const unlockedNew = c.L === UNLOCK_AT && nextT && !S.unlocked[nextT.id];
+    openModal(`<div class="big">Nível ${c.L} concluído!</div><p style="text-align:center">${c.L < LEVELS ? `O nível ${c.L + 1} foi liberado.` : 'Você completou todos os níveis deste tópico!'}${unlockedNew ? `<br><b>Novo tópico liberado:</b> ${esc(nextT.title)}` : ''}</p>
+      <div class="actions" style="justify-content:center">${c.L < LEVELS ? `<button class="btn primary" id="mNext">Ir para o nível ${c.L + 1}</button>` : ''}${unlockedNew ? `<button class="btn ${c.L < LEVELS ? '' : 'primary'}" id="mNewT">Abrir novo tópico</button>` : ''}<button class="btn ghost" id="mStay">Continuar aqui</button></div>`);
+    const mn = $('#mNext'); if (mn) mn.onclick = () => { closeModal(); stack.pop(); go(viewPractice, c.i, c.L + 1); };
+    const mt = $('#mNewT'); if (mt) mt.onclick = () => { closeModal(); go(viewTopic, c.i + 1); };
+    $('#mStay').onclick = closeModal;
+  }
+}
+function next() {
+  const c = cur;
+  if (c.prova) {
+    c.sess.n++;
+    if (c.sess.n >= c.sess.total) {
+      const pass = c.sess.ok >= c.sess.need; const t = c.t;
+      if (pass) { S.unlocked[t.id] = true; const p = P(t.id); if (p.lv < 2) { p.lv = 2; p.pts = 0; } save(); }
+      openModal(`<div class="big">${pass ? 'Aprovado!' : 'Quase!'}</div><p style="text-align:center">Você acertou ${c.sess.ok} de ${c.sess.total}.${pass ? ` <b>${esc(t.title)}</b> foi liberado a partir do nível 3.` : ' Precisa de 4. Estude a lição e tente de novo quando quiser.'}</p><div class="actions" style="justify-content:center"><button class="btn primary" id="mOk">OK</button></div>`);
+      $('#mOk').onclick = () => { closeModal(); cur = null; home(); if (pass) go(viewTopic, c.i); };
+      return;
+    }
+    viewPractice(c.i, c.L, 'prova'); window.scrollTo(0, 0); return;
+  }
+  const p = P(c.t.id); p.n = (p.n || 0) + 1; save();
+  viewPractice(c.i, c.L); window.scrollTo(0, 0);
+}
+function help() {
+  const c = cur; const hb = $('#helpbox');
+  if (c.helpLv === 0) { c.helpLv = 1; S.stats.help++; save(); hb.innerHTML = `<div class="help"><b>Dica:</b> ${c.q.hint}<div class="actions"><button class="btn small" id="more">Mostrar o passo a passo</button></div></div>`; $('#more').onclick = () => showSteps(true); }
+  else showSteps(true);
+}
+function showSteps(counts) {
+  const c = cur; if (counts && !c.done) c.helpLv = 2;
+  $('#helpbox').innerHTML = `<div class="help">${c.helpLv >= 1 ? `<b>Dica:</b> ${c.q.hint}<br>` : ''}<b>Passo a passo:</b><ol>${c.q.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+    ${c.done ? '' : '<div class="small muted">Agora escreva a resposta você mesmo nos quadradinhos — e anote abaixo o que aprendeu.</div>'}</div>`;
+  if (c.plot && c.q.ans.t === 'draw') { c.plot.answer = c.q.ans.f; c.plot.draw(); }
+}
+
+// ---------- rascunho à mão ----------
+function toggleScratch() {
+  const box = $('#scr'); if (box.innerHTML) { box.innerHTML = ''; return; }
+  box.innerHTML = `<canvas class="plot" id="scrC" width="700" height="700" style="max-width:100%"></canvas><div class="tools"><button class="btn small" id="sUndo">↶ Desfazer</button><button class="btn small" id="sClr">Limpar</button></div><div class="small muted">Rascunho livre (não é corrigido nem salvo).</div>`;
+  const pl = new Plot($('#scrC'), { x0: 0, x1: 20, y0: 0, y1: 20 }, true, true); pl.tool = 'pen'; pl.draw();
+  $('#sUndo').onclick = () => { pl.strokes.pop(); pl.draw(); }; $('#sClr').onclick = () => { pl.strokes = []; pl.draw(); };
+}
+
+// ---------- gráfico ----------
+class Plot {
+  constructor(cv, view, interactive, scratch = false) {
+    this.cv = cv; this.v = view; this.fns = []; this.strokes = []; this.tool = 'pen'; this.answer = null; this.pending = null; this.scratch = scratch;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2); const W = cv.width; cv.width = W * dpr; cv.height = W * dpr; this.W = W; this.dpr = dpr;
+    this.ctx = cv.getContext('2d'); this.ctx.scale(dpr, dpr);
+    if (interactive) this.bind();
+  }
+  X(x) { return (x - this.v.x0) / (this.v.x1 - this.v.x0) * this.W; }
+  Y(y) { return (this.v.y1 - y) / (this.v.y1 - this.v.y0) * this.W; }
+  toMath(ev) { const r = this.rect || this.cv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * this.W, py = (ev.clientY - r.top) / r.height * this.W; return { x: this.v.x0 + px / this.W * (this.v.x1 - this.v.x0), y: this.v.y1 - py / this.W * (this.v.y1 - this.v.y0) }; }
+  bind() {
+    const cv = this.cv; let drawing = null;
+    cv.addEventListener('pointerdown', e => {
+      e.preventDefault(); cv.setPointerCapture(e.pointerId); this.rect = cv.getBoundingClientRect(); const p = this.toMath(e);
+      if (this.tool === 'line') {
+        const s = { x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 };
+        if (!this.pending) { this.pending = s; this.draw(); }
+        else { const a = this.pending; this.pending = null; if (Math.hypot(a.x - s.x, a.y - s.y) < 0.2) { this.draw(); return; } this.strokes.push(this.lineStroke(a, s)); this.draw(); }
+        return;
+      }
+      drawing = [p]; this.strokes.push(drawing); this.draw();
+    });
+    // durante o traço só desenha o pedacinho novo (não redesenha grade/curvas a cada movimento)
+    cv.addEventListener('pointermove', e => {
+      if (!drawing) return; e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ce of (evs.length ? evs : [e])) drawing.push(this.toMath(ce));
+      this.onMove(drawing);
+    });
+    const end = () => { drawing = null; this.rect = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  }
+  lineStroke(a, b) {   // reta prolongada pela área visível (ou vertical)
+    const pts = []; const v = this.v;
+    if (Math.abs(b.x - a.x) < 1e-9) { for (let k = 0; k <= 60; k++) pts.push({ x: a.x, y: v.y0 + (v.y1 - v.y0) * k / 60 }); return pts; }
+    const m = (b.y - a.y) / (b.x - a.x);
+    for (let k = 0; k <= 200; k++) { const x = v.x0 + (v.x1 - v.x0) * k / 200; const y = a.y + m * (x - a.x); if (y >= v.y0 - 1 && y <= v.y1 + 1) pts.push({ x, y }); }
+    return pts;
+  }
+  css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  // desenha só os segmentos novos do traço atual
+  onMove(s) {
+    const c = this.ctx; const from = Math.max(0, (s._drawn || 1) - 1);
+    if (!this.ink) this.ink = this.css('--ink');
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = this.ink; c.lineWidth = this.scratch ? 2.4 : 3.2;
+    c.beginPath(); c.moveTo(this.X(s[from].x), this.Y(s[from].y));
+    for (let k = from + 1; k < s.length; k++) c.lineTo(this.X(s[k].x), this.Y(s[k].y));
+    c.stroke(); s._drawn = s.length;
+  }
+  draw() {
+    const c = this.ctx, W = this.W, v = this.v; const ink = this.css('--ink'), grid = this.css('--grid2'), card = this.css('--card');
+    this.ink = ink;
+    c.clearRect(0, 0, W, W); c.fillStyle = card; c.fillRect(0, 0, W, W);
+    const span = v.x1 - v.x0; const step = span > 16 ? 2 : span < 6 ? 0.5 : 1;
+    c.lineWidth = 1; c.strokeStyle = grid; c.beginPath();
+    for (let x = Math.ceil(v.x0 / step) * step; x <= v.x1; x += step) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), W); }
+    for (let y = Math.ceil(v.y0 / step) * step; y <= v.y1; y += step) { c.moveTo(0, this.Y(y)); c.lineTo(W, this.Y(y)); }
+    c.stroke();
+    if (!this.scratch) {
+      c.strokeStyle = ink; c.lineWidth = 1.6; c.beginPath();
+      if (v.y0 <= 0 && v.y1 >= 0) { c.moveTo(0, this.Y(0)); c.lineTo(W, this.Y(0)); }
+      if (v.x0 <= 0 && v.x1 >= 0) { c.moveTo(this.X(0), 0); c.lineTo(this.X(0), W); }
+      c.stroke();
+      c.fillStyle = this.css('--ink2'); c.font = '600 17px system-ui'; c.textAlign = 'center'; c.textBaseline = 'top';
+      const lab = span > 9 ? 2 : 1;
+      for (let x = Math.ceil(v.x0 / lab) * lab; x <= v.x1; x += lab) if (Math.abs(x) > 1e-9 && x > v.x0 && x < v.x1) c.fillText(fmtN(x), this.X(x), Math.min(Math.max(this.Y(0) + 4, 2), W - 20));
+      c.textAlign = 'right'; c.textBaseline = 'middle';
+      for (let y = Math.ceil(v.y0 / lab) * lab; y <= v.y1; y += lab) if (Math.abs(y) > 1e-9 && y > v.y0 && y < v.y1) c.fillText(fmtN(y), Math.min(Math.max(this.X(0) - 5, 22), W - 2), this.Y(y));
+    }
+    const curve = (f, dash, w) => { c.setLineDash(dash); c.lineWidth = w; c.strokeStyle = ink; c.beginPath(); let pen = false, prev = null;
+      for (let k = 0; k <= 600; k++) { const x = v.x0 + (v.x1 - v.x0) * k / 600; const y = f(x); if (!isFinite(y) || (prev !== null && Math.abs(y - prev) > (v.y1 - v.y0))) { pen = false; prev = null; continue; } const px = this.X(x), py = this.Y(Math.max(v.y0 - 2, Math.min(v.y1 + 2, y))); if (!pen) { c.moveTo(px, py); pen = true; } else c.lineTo(px, py); prev = y; }
+      c.stroke(); c.setLineDash([]); };
+    this.fns.forEach(fn => curve(fn.f, [], 2.4));
+    if (this.answer) curve(this.answer, [7, 6], 2);
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = ink; c.lineWidth = this.scratch ? 2.4 : 3.2;
+    for (const s of this.strokes) { c.beginPath(); s.forEach((p, k) => (k ? c.lineTo(this.X(p.x), this.Y(p.y)) : c.moveTo(this.X(p.x), this.Y(p.y)))); if (s.length === 1) c.lineTo(this.X(s[0].x) + .1, this.Y(s[0].y)); c.stroke(); s._drawn = s.length; }
+    if (this.pending) { c.beginPath(); c.arc(this.X(this.pending.x), this.Y(this.pending.y), 6, 0, Math.PI * 2); c.fillStyle = ink; c.fill(); }
+  }
+}
+
+// ---------- anotações ----------
+function toggleNotes(open) {
+  const d = $('#notes'); const o = open ?? !d.classList.contains('open'); d.classList.toggle('open', o); d.setAttribute('aria-hidden', !o);
+  if (o) { $('#notesGeral').value = S.notes.geral || ''; notesShown = NOTES_PAGE; $('#notesList').innerHTML = ''; requestAnimationFrame(() => setTimeout(renderNotesList, 0)); }
+}
+// mostra as anotações em páginas de 25 (abrir com centenas de notas era lento)
+const NOTES_PAGE = 25; let notesShown = NOTES_PAGE;
+const dateFmt = new Intl.DateTimeFormat('pt-BR');
+function renderNotesList() {
+  const qy = ($('#notesSearch').value || '').toLowerCase();
+  const items = qy ? S.notes.q.filter(n => (n.note + n.q + n.topic).toLowerCase().includes(qy)) : S.notes.q;
+  const vis = items.slice(0, notesShown);
+  $('#notesList').innerHTML = items.length ? vis.map(n => `<div class="nitem"><div class="nh">${esc(n.topic)} · nível ${n.lv} · ${dateFmt.format(n.date)} ${n.ok === true ? '· ✓ acertei' : n.ok === false ? '· ✗ errei' : ''}</div><div class="nq">${esc(n.q)}</div><div class="nn">${esc(n.note)}</div></div>`).join('')
+      + (items.length > vis.length ? `<button class="btn small" id="notesMore">Mostrar mais (${items.length - vis.length})</button>` : '')
+    : '<p class="small muted">Nenhuma anotação de questão ainda. Escreva no campo "Como cheguei nesta resposta" de qualquer questão.</p>';
+  const m = $('#notesMore'); if (m) m.onclick = () => { notesShown += NOTES_PAGE * 2; renderNotesList(); };
+}
+// grava no armazenamento no máximo a cada 400 ms enquanto a pessoa digita
+let saveTimer = null;
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+window.addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTimer); save(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) { clearTimeout(saveTimer); save(); } });
+
+// ---------- modal / tema / topo ----------
+function openModal(h) { $('#modalC').innerHTML = h; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#modalC').innerHTML = ''; }
+window.closeModal = closeModal;
+function applyTheme() { document.body.classList.toggle('dark', S.theme === 'dark'); document.querySelector('meta[name=theme-color]').content = S.theme === 'dark' ? '#121212' : '#fbfbf7'; if (cur && cur.plot) cur.plot.draw(); }
+function updateTop() { $('#who').textContent = S.name ? `${S.name} · ${totalDone()} níveis concluídos` : 'Matemática para engenharia'; }
+
+// ---------- início ----------
+$('#btnHome').onclick = () => { if (S.name) home(); };
+$('#btnTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); if (stack.length) { const [fn, args] = stack[stack.length - 1]; if (fn !== viewPractice) fn(...args); } };
+$('#btnNotes').onclick = () => toggleNotes();
+$('#btnNotesClose').onclick = () => toggleNotes(false);
+$('#notesGeral').oninput = e => { S.notes.geral = e.target.value; saveSoon(); };
+let searchTimer; $('#notesSearch').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { notesShown = NOTES_PAGE; renderNotesList(); }, 200); };
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
+const _save = save; save = function () { _save(); updateTop(); };
+applyTheme(); updateTop();
+if (S.name) home(); else viewWelcome();

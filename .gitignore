@@ -1,0 +1,16 @@
+# build e caches do Android/Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+# APK gerado (vai para Releases, não para o código)
+*.apk
+# arquivos locais/pessoais: histórico de conversa, instruções locais, atalhos do Windows
+historico/
+CLAUDE.md
+.claude/
+*.lnk
+desktop.ini
