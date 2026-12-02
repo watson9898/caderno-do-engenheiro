@@ -28,3 +28,12 @@ node web/test/gerar_todas.js 150     # gera questões de todos os tópicos/níve
 node web/test/ui_test.js <pasta>     # testa a interface no Chrome headless
 node web/test/perf_test.js           # mede desempenho com CPU 6x mais lenta
 ```
+
+## Versão web (iPhone, Android e computador)
+
+Link: https://caderno-do-engenheiro.app-rotina.workers.dev
+
+- **iPhone (Safari):** abrir o link → Compartilhar → Adicionar à Tela de Início.
+- **Android (Chrome):** abrir o link → 3 pontinhos → Instalar aplicativo.
+- Funciona sem internet depois da primeira abertura e se atualiza sozinho.
+- Publicar: `npx wrangler deploy` (publica a pasta `web/`; subir `VERSION` em `web/sw.js` a cada mudança).
