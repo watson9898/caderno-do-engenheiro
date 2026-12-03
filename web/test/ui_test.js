@@ -56,14 +56,14 @@ const FILL = `(()=>{const a=cur.q.ans; const cells=[...document.querySelectorAll
   await ev(`closeModal()`);
   // passa por todos os tópicos e níveis: abre questão, responde certo, confere aceitação
   let bad = 0, n = 0;
-  for (let i = 0; i < 60; i++) for (let L = 1; L <= 5; L++) for (let r = 0; r < 3; r++) {
+  for (let i = 0, nT = await ev('TOPICS.length'); i < nT; i++) for (let L = 1; L <= 5; L++) for (let r = 0; r < 3; r++) {
     await ev(`S.unlocked[TOPICS[${i}].id]=true; P(TOPICS[${i}].id).lv=${L - 1}; P(TOPICS[${i}].id).pts=0; P(TOPICS[${i}].id).n=${r}; P(TOPICS[${i}].id).cur=${L}; closeModal(); viewPractice(${i},${L})`);
     const t = await ev(FILL); await click('#check');
     const ok = await ev(`cur.done`); n++;
     if (!ok) { bad++; console.log('REJEITOU resposta certa:', i, L, t, await ev(`stripTags(cur.q.html).slice(0,80)+' | '+document.querySelector('#fb').innerText`)); }
     if (i === 3 && L === 2 && r === 0) await shot('06_fracao');
     if (i === 16 && L === 3 && r === 0) await shot('07_desenho_reta');
-    if (i === 33 && L === 2 && r === 0) await shot('08_derivada');
+    if (i === 35 && L === 2 && r === 0) await shot('08_derivada');
     if (i === 26 && L === 3 && r === 0) await shot('09_matriz');
   }
   console.log(`UI: ${n} questões respondidas certo, rejeitadas: ${bad}`);
@@ -74,6 +74,18 @@ const FILL = `(()=>{const a=cur.q.ans; const cells=[...document.querySelectorAll
   console.log('notas salvas:', await ev(`S.notes.q.length`));
   await ev(`toggleNotes(false); S.theme='dark'; applyTheme(); viewPractice(19,2)`); await sleep(200); await shot('11_escuro_parabola');
   await ev(`home()`); await sleep(200); await shot('12_sumario_final');
+  // guia de estudo: tela do tópico, por onde começar, formulário, cartões
+  await ev(`S.theme='light'; applyTheme(); viewTopic(tIndex('der-basicas'))`); await sleep(200); await shot('13_topico_guia');
+  await click('#gForm'); await sleep(150); await shot('14_formulario');
+  await click('#fMemo'); await sleep(100); await click('#fShow'); await sleep(100); await shot('15_cartao');
+  for (let k = 0; k < 20 && await ev(`!!document.querySelector('#fYes')`); k++) { await click('#fYes'); await sleep(40); if (await ev(`!!document.querySelector('#fShow')`)) await click('#fShow'); }
+  console.log('cartões: melhor =', await ev(`S.memo['der-basicas']`), 'de', await ev(`GUIA['der-basicas'].f.length`));
+  await ev(`closeModal(); viewPractice(tIndex('der-ideia'),4)`); await sleep(100); await click('#start'); await sleep(150); await shot('16_por_onde_comecar');
+  await ev(`closeModal(); viewPractice(tIndex('der-mix'),1)`); await sleep(100); await shot('17_qual_regra');
+  await ev(`closeModal(); viewPractice(tIndex('int-ideia'),1)`); await sleep(100); await shot('18_integral_ideia');
+  // migração: progresso antigo (der-pot liberado pela trilha antiga) continua liberado
+  await ev(`localStorage.setItem('cadernoEng.v1', JSON.stringify({name:'Teste', prog:{liminf:{lv:2,pts:0,cur:3,n:0}, 'der-pot':{lv:1,pts:3,cur:2,n:0}}, unlocked:{}, stats:{ok:0,err:0,help:0}, notes:{geral:'',q:[]}})); location.reload()`); await sleep(900);
+  console.log('migração: der-pot liberado =', await ev(`isUnlocked(tIndex('der-pot'))`), '| der-ideia liberado =', await ev(`isUnlocked(tIndex('der-ideia'))`), '| der-prod liberado =', await ev(`isUnlocked(tIndex('der-prod'))`));
   console.log('erros JS na página:', errors.length ? errors : 'nenhum');
   ws.close(); ch.kill(); process.exit(bad || errors.length ? 1 : 0);
 })().catch(e => { console.error('FALHOU:', e.message); try { ch.kill(); } catch (_) { } process.exit(2); });

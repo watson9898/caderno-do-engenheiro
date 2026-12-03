@@ -13,7 +13,7 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.name) return Object.assign(blank(), s); } catch (e) { /* vazio */ }
   return blank();
 }
-function blank() { return { name: '', theme: 'light', prog: {}, unlocked: {}, stats: { ok: 0, err: 0, help: 0 }, notes: { geral: '', q: [] }, last: null, created: Date.now() }; }
+function blank() { return { name: '', theme: 'light', prog: {}, unlocked: {}, stats: { ok: 0, err: 0, help: 0 }, notes: { geral: '', q: [] }, memo: {}, last: null, created: Date.now() }; }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
 const P = id => (S.prog[id] = S.prog[id] || { lv: 0, pts: 0, cur: 1, n: 0 });
 const tIndex = id => TOPICS.findIndex(t => t.id === id);
@@ -69,6 +69,9 @@ function viewHome() {
     <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
     <li>Concluindo o <b>nível ${UNLOCK_AT}</b> de um tópico, o próximo tópico é liberado.</li>
     <li>As questões são geradas na hora — são <b>milhares</b>, nunca acabam.</li>
+    <li>Não sabe por onde começar? Toque em <b>Por onde começar?</b>: mostra o objetivo do nível e o roteiro de passos (não tira ponto).</li>
+    <li><b>Formulário</b>: as fórmulas do tópico, quando usar cada uma e como usar o formulário. Dá para consultar durante a questão sem perder ponto.</li>
+    <li><b>Decorar</b>: cartões com as fórmulas do tópico — veja a fórmula, tente lembrar o resultado e confira.</li>
     <li>Travou? Toque em <b>Ajuda</b>: primeiro vem uma dica, depois o passo a passo. Se ver o passo a passo, a questão não conta ponto (mas você aprende!).</li>
     <li>Respostas vão nos <b>quadradinhos</b>: fração tem numerador em cima e denominador embaixo.</li>
     <li>Gráficos já vêm prontos: você desenha retas (2 toques) e curvas (caneta).</li>
@@ -96,11 +99,13 @@ function viewTopic(i, readOnly) {
   }
   $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Tópico ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h2>${esc(t.title)}</h2>
     <div class="lesson">${t.lesson}</div></div>
+    ${guideSheet(t)}
     <div class="sheet"><h3>Praticar</h3><p class="small muted">Escolha o nível (cada um pede ${NEED} acertos). ${p.lv >= LEVELS ? 'Tópico completo — pode treinar à vontade!' : ''}</p>
     <div class="levels">${lv}</div>
     <div class="actions"><button class="btn ghost" id="exemplo">Ver um exemplo resolvido</button><button class="btn ghost" id="voltar">← Sumário</button></div></div>`;
   document.querySelectorAll('.levels .btn').forEach(b => b.onclick = () => go(viewPractice, i, +b.dataset.l));
   $('#voltar').onclick = home;
+  if ($('#gForm')) { $('#gForm').onclick = () => openForm(t); $('#gMemo').onclick = () => openMemo(t); }
   $('#exemplo').onclick = () => {
     const q = t.gen(Math.max(1, Math.min(p.lv + 1, LEVELS)), makeRng(Date.now() >>> 0));
     openModal(`<h3>Exemplo resolvido</h3><div class="prompt">${q.html}</div>${q.graph || q.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
@@ -126,10 +131,12 @@ function viewPractice(i, L, mode) {
   const existing = S.notes.q.find(x => x.id === qid);
   $('#app').innerHTML = `<div class="sheet margin">
     <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${i + 1}. ${esc(t.title)} · nível ${L}${prova ? ' · PROVA' : ''}</span>${ptsHtml}</div>
+    ${!prova && GUIA[t.id] ? `<div class="goal small muted">Objetivo do nível ${L}: ${GUIA[t.id].lv[L - 1][0]}</div>` : ''}
     <div class="prompt">${q.html}</div>
     ${q.graph && q.ans.t !== 'draw' ? '<div class="plotwrap"><canvas class="plot" id="gPlot" width="520" height="520"></canvas></div>' : ''}
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
     <div class="actions"><button class="btn primary" id="check">Conferir</button>${prova ? '' : '<button class="btn" id="help">Ajuda</button><button class="btn ghost" id="lesson">Lição</button>'}</div>
+    ${prova || !GUIA[t.id] ? '' : '<div class="actions guide-act"><button class="btn small" id="start">🧭 Por onde começar?</button><button class="btn small" id="form">📋 Formulário</button><button class="btn small ghost" id="memo">🧠 Decorar</button></div>'}
     <div id="fb"></div><div id="helpbox"></div></div>
     <div class="sheet"><label class="lbl" for="qnote">Como cheguei nesta resposta (anotação da questão)</label>
     <textarea id="qnote" class="ruled" rows="4" placeholder="Escreva seu raciocínio, a fórmula usada, onde errou…">${esc(existing ? existing.note : '')}</textarea>
@@ -138,6 +145,7 @@ function viewPractice(i, L, mode) {
   if (q.graph && q.ans.t !== 'draw') { const pl = new Plot($('#gPlot'), q.graph.view, false); q.graph.fns.forEach(f => pl.fns.push(f)); pl.draw(); }
   renderAnswer(q.ans, q);
   $('#check').onclick = check;
+  if (!prova && GUIA[t.id]) { $('#start').onclick = () => openStart(t, L); $('#form').onclick = () => openForm(t); $('#memo').onclick = () => openMemo(t); }
   if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h3>${esc(t.title)}</h3><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
   const qn = $('#qnote'); let tmr; qn.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => saveQNote(qn.value), 400); };
   $('#scrBtn').onclick = toggleScratch;
@@ -295,6 +303,58 @@ function showSteps(counts) {
   if (c.plot && c.q.ans.t === 'draw') { c.plot.answer = c.q.ans.f; c.plot.draw(); }
 }
 
+
+// ---------- guia de estudo: formulário, por onde começar, decorar ----------
+const FORM_COMO = `<ol class="small"><li><b>Descubra o formato</b> da questão: o que aparece? (potência, fração, produto, algo dentro de parêntese, raiz…)</li>
+  <li><b>Procure a linha</b> do formulário cuja parte da esquerda tem o mesmo formato. A parte "quando usar" ajuda a decidir.</li>
+  <li><b>Troque as letras</b> da fórmula (a, b, c, n, k, u, v…) pelos números ou pedaços da sua questão. Escreva isso no rascunho.</li>
+  <li><b>Faça as contas</b> e simplifique.</li>
+  <li><b>Confira</b>: substitua de volta, teste um número ou faça a operação inversa (derivada desfaz integral).</li></ol>`;
+function guideSheet(t) {
+  const g = GUIA[t.id]; if (!g) return '';
+  const best = S.memo && S.memo[t.id];
+  return `<div class="sheet"><h3>Guia de estudo</h3>
+    <p class="small muted">Use o formulário como consulta e os cartões para decorar. Em cada questão, o botão <b>Por onde começar?</b> mostra o roteiro do nível.</p>
+    <div class="actions"><button class="btn" id="gForm">📋 Formulário e como usar</button><button class="btn ghost" id="gMemo">🧠 Decorar (${g.f.length} cartões)${best ? ` · melhor ${best}/${g.f.length}` : ''}</button></div>
+    <div class="lbl" style="margin-top:12px">O que você aprende em cada nível</div>
+    <ol class="lvguide">${g.lv.map(([goal]) => `<li>${goal}</li>`).join('')}</ol></div>`;
+}
+function formRows(g) {
+  return `<div class="ftable">${g.f.map(([l, r, u]) => `<div class="frow"><div class="fx"><span class="fl">${l}</span> <span class="farr">→</span> <span class="fr2">${r}</span></div>${u ? `<div class="fu">${u}</div>` : ''}</div>`).join('')}</div>`;
+}
+function openForm(t) {
+  const g = GUIA[t.id];
+  openModal(`<h3>📋 Formulário · ${esc(t.title)}</h3>${formRows(g)}
+    <h4>Como usar o formulário</h4>${FORM_COMO}<p class="small"><b>Neste tópico:</b> ${g.how}</p>
+    <div class="actions"><button class="btn" id="fMemo">🧠 Treinar para decorar</button><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
+  $('#fMemo').onclick = () => openMemo(t);
+}
+function openStart(t, L) {
+  const [goal, steps] = GUIA[t.id].lv[L - 1];
+  openModal(`<h3>🧭 Por onde começar? · nível ${L}</h3><p><b>Objetivo:</b> ${goal}</p>
+    <div class="help"><b>Roteiro:</b><ol>${steps.split('|').map(s => `<li>${s}</li>`).join('')}</ol></div>
+    <p class="small muted">Ainda travado? Abra o <b>Formulário</b> para achar a fórmula certa, ou toque em <b>Ajuda</b> para uma dica com os números desta questão.</p>
+    <div class="actions"><button class="btn" id="sForm">📋 Formulário</button><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`);
+  $('#sForm').onclick = () => openForm(t);
+}
+function openMemo(t) {
+  const g = GUIA[t.id]; const order = g.f.map((_, k) => k).sort(() => Math.random() - 0.5); let k = 0, ok = 0;
+  const card = () => {
+    if (k >= order.length) {
+      S.memo = S.memo || {}; if (!S.memo[t.id] || ok > S.memo[t.id]) { S.memo[t.id] = ok; save(); }
+      openModal(`<h3>🧠 Decorar · resultado</h3><div class="big">${ok} de ${order.length}</div><p style="text-align:center">${ok === order.length ? 'Você lembrou de todas!' : 'Treine de novo até lembrar de todas. Os erros de hoje são os acertos de amanhã.'}</p>
+        <div class="actions" style="justify-content:center"><button class="btn primary" id="mAgain">Treinar de novo</button><button class="btn" id="mForm">Ver formulário</button><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);
+      $('#mAgain').onclick = () => openMemo(t); $('#mForm').onclick = () => openForm(t); return;
+    }
+    const [l, r, u] = g.f[order[k]];
+    openModal(`<h3>🧠 Decorar · ${k + 1}/${order.length}</h3><p class="small muted">Tente lembrar o resultado antes de virar o cartão. Fale em voz alta ou escreva no rascunho.</p>
+      <div class="flash"><div class="fl">${l}</div><div class="farr">→ ?</div><div id="fBack" class="hidden"><div class="fr2">${r}</div>${u ? `<div class="fu">${u}</div>` : ''}</div></div>
+      <div class="actions" id="fBtns"><button class="btn primary" id="fShow">Virar cartão</button><button class="btn ghost" onclick="closeModal()">Sair</button></div>`);
+    $('#fShow').onclick = () => { $('#fBack').classList.remove('hidden'); $('#fBtns').innerHTML = '<button class="btn" id="fNo">Não lembrei</button><button class="btn primary" id="fYes">Lembrei</button>'; $('#fNo').onclick = () => { k++; card(); }; $('#fYes').onclick = () => { ok++; k++; card(); }; };
+  };
+  card();
+}
+
 // ---------- rascunho à mão ----------
 function toggleScratch() {
   const box = $('#scr'); if (box.innerHTML) { box.innerHTML = ''; return; }
@@ -424,5 +484,11 @@ let searchTimer; $('#notesSearch').oninput = () => { clearTimeout(searchTimer); 
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
 const _save = save; save = function () { _save(); updateTop(); };
+// Trilha de cálculo reorganizada (versão 2): quem já tinha um tópico liberado continua com ele liberado.
+if (S.name && S.ver !== 2) {
+  const OLD = 'int-soma int-mult ordem frac-simp frac-soma frac-mult potencias raizes porcent val-num prod-not eq1 sist ineq afim afim2 draw-reta bhaskara vertice draw-parab compos expo log-def log-prop trig senoide matriz determ vetor geoan lim1 lim00 liminf der-pot der-prod der-cadeia der-trans tangente maxmin int-pot int-def int-subst int-partes area serie-geo taylor parcial int-dupla int-tripla edo cpx1 cpx2 sinal-sen sinal-op energia fourier-s laplace laplace-inv convol fourier-t'.split(' ');
+  OLD.forEach((id, k) => { if (k === 0 || S.unlocked[id] || P(OLD[k - 1]).lv >= UNLOCK_AT) S.unlocked[id] = true; });
+  S.ver = 2; S.memo = S.memo || {}; save();
+}
 applyTheme(); updateTop();
 if (S.name) home(); else viewWelcome();

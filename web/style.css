@@ -137,7 +137,22 @@ textarea.ruled { width: 100%; border: 1.5px solid var(--line); border-radius: 4p
 
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal.hidden { display: none; }
-.modal-c { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 18px; max-width: 460px; width: 100%; }
+.modal-c { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 18px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; }
 .big { font-family: var(--serif); font-size: 30px; text-align: center; margin: 4px 0 10px; }
 .stat { display: inline-block; border: 1.5px solid var(--line); border-radius: var(--r); padding: 6px 10px; margin: 4px 6px 4px 0; background: var(--card); font-size: 14px; }
 .stat b { font-size: 18px; font-family: var(--serif); }
+
+/* guia de estudo */
+.goal { margin-top: 6px; border-left: 3px solid var(--ink); padding-left: 8px; }
+.guide-act { margin-top: 8px; }
+.lvguide { margin: 6px 0 0; padding-left: 22px; } .lvguide li { margin: 4px 0; }
+.ftable { margin: 8px 0; }
+.frow { border-bottom: 1px dashed var(--ink2); padding: 7px 2px; }
+.frow .fx { font-family: var(--serif); font-size: 18px; line-height: 1.7; }
+.farr { color: var(--ink2); margin: 0 4px; }
+.fu { font-size: 13.5px; color: var(--ink2); }
+.flash { border: 2px solid var(--line); border-radius: var(--r); padding: 18px 12px; text-align: center; background: var(--soft); margin: 10px 0; }
+.flash .fl { font-family: var(--serif); font-size: 24px; }
+.flash .fr2 { font-family: var(--serif); font-size: 24px; margin-top: 8px; font-weight: 700; }
+.flash .farr { display: block; margin: 6px 0; }
+.hidden { display: none; }

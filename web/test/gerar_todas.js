@@ -3,11 +3,16 @@
 const fs = require('fs'); const path = require('path'); const vm = require('vm');
 const ctx = { console, Math, module: undefined };
 vm.createContext(ctx);
-for (const f of ['math.js', 'topics1.js', 'topics2.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, { filename: f });
-vm.runInContext('this.__T = TOPICS; this.__M = MODULES;', ctx);
+for (const f of ['math.js', 'topics1.js', 'topics2.js', 'guia1.js', 'guia2.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, { filename: f });
+vm.runInContext('this.__T = TOPICS; this.__M = MODULES; this.__G = GUIA;', ctx);
 const { __T: TOPICS } = ctx;
 const N = +(process.argv[2] || 150);
-let total = 0, fails = 0; const distinct = new Set();
+let total = 0, fails = 0;
+// guia: todo tópico precisa de formulário, "como usar" e roteiro dos 5 níveis
+const ids = new Set(TOPICS.map(t => t.id));
+for (const t of TOPICS) { const g = ctx.__G[t.id]; const bad = !g ? 'sem guia' : !(g.f && g.f.length >= 2 && g.f.every(r => r.length === 3 && r[0] && r[1])) ? 'formulario' : !g.how ? 'sem how' : !(g.lv && g.lv.length === 5 && g.lv.every(([a, b]) => a && b && b.length > 5)) ? 'niveis' : '';
+  if (bad) { fails++; console.log('GUIA', t.id, bad); } }
+for (const id in ctx.__G) if (!ids.has(id)) { fails++; console.log('GUIA sem tópico', id); } const distinct = new Set();
 const fieldTxt = v => String(v);
 for (const t of TOPICS) for (let L = 1; L <= 5; L++) for (let i = 0; i < N; i++) {
   total++;

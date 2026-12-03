@@ -113,19 +113,88 @@ topic({ id: 'liminf', mod: 'm5', title: 'Limites no infinito',
     const a = R.nz(-8, 8); return { html: `lim<sub>x→∞</sub> (√(x² ${a < 0 ? '−' : '+'} ${Math.abs(a)}x) − x) = ?`, ans: { ...A.frac(new Fr(a, 2)), simp: true }, hint: 'Multiplique pelo conjugado (√(x² + ax) + x).', steps: [`= ${frac(`${fmtN(a)}x`, `√(x² + ${fmtN(a)}x) + x`)}`, `Divida tudo por x: ${frac(fmtN(a), '√(1 + a/x) + 1')} → ${frac(fmtN(a), 2)} = <b>${new Fr(a, 2).html()}</b>`] };
   } });
 
-topic({ id: 'der-pot', mod: 'm5', title: 'Derivadas: regra da potência',
-  lesson: `<p>A <b>derivada</b> f'(x) mede a taxa de variação (inclinação da reta tangente) de f em cada ponto.</p>
-  <p class="rule">(${sup('x', 'n')})' = n·${sup('x', 'n−1')} &nbsp;&nbsp; (c)' = 0 &nbsp;&nbsp; (c·f)' = c·f' &nbsp;&nbsp; (f + g)' = f' + g'</p>
-  <p class="ex">(4x³ − 2x + 7)' = 12x² − 2.</p>
-  <p>Vale para expoente negativo e fracionário: (1/x²)' = (${sup('x', '−2')})' = −2${sup('x', '−3')}; (√x)' = (${sup('x', '1/2')})' = ${frac(1, '2√x')}.</p>
+// ---- auxiliares de derivada/integral ----
+const xp = d => d === 0 ? '1' : d === 1 ? 'x' : sup('x', d);
+// soma de termos [coef, texto]: [[3, eˣ], [-2, 'sen x']] → 3·eˣ − 2·sen x
+const sumH = ts => ts.filter(([c]) => c !== 0).map(([c, s], k) => { const a = Math.abs(c); const body = s === '' ? fmtN(a) : (a === 1 ? '' : fmtN(a) + (/^[x<(√]/.test(s) ? '' : '·')) + s; return k === 0 ? (c < 0 ? '−' : '') + body : (c < 0 ? ' − ' : ' + ') + body; }).join('') || '0';
+const EX = sup('e', 'x');
+const byId = id => TOPICS.find(t => t.id === id);
+
+topic({ id: 'der-ideia', mod: 'm5', title: 'Derivada: a ideia (inclinação e taxa de variação)',
+  lesson: `<p>Antes das regras, entenda <b>o que</b> a derivada calcula: <b>quanto y muda quando x anda 1</b> — a inclinação.</p>
+  <p class="rule">Inclinação entre dois pontos: m = ${frac('Δy', 'Δx')} = ${frac('y₂ − y₁', 'x₂ − x₁')}</p>
+  <p>Numa reta a inclinação é sempre a mesma. Numa curva ela muda de ponto para ponto. A <b>derivada f'(a)</b> é a inclinação da curva <b>exatamente no ponto a</b>: pegamos um segundo ponto a + h e aproximamos até ele "colar" no primeiro (h → 0).</p>
+  <p class="rule">f'(a) = lim<sub>h→0</sub> ${frac('f(a + h) − f(a)', 'h')}</p>
+  <p class="ex">f(x) = x² em a = 3: ${frac('(3 + h)² − 9', 'h')} = ${frac('6h + h²', 'h')} = 6 + h → com h → 0, f'(3) = <b>6</b>.</p>
+  <p>Na engenharia, derivada = <b>taxa de variação</b>: velocidade é a derivada da posição; corrente i é a derivada da carga q.</p>`,
+  gen(L, R) {
+    if (L === 1) { const x1 = R.i(-5, 4), dx = R.i(1, 5), m = R.nz(-4, 4), y1 = R.i(-6, 6); const x2 = x1 + dx, y2 = y1 + m * dx;
+      return { html: `Qual a inclinação da reta que passa por (${fmtN(x1)}, ${fmtN(y1)}) e (${fmtN(x2)}, ${fmtN(y2)})?`, ans: A.num(m, 'm ='), hint: 'm = (y₂ − y₁) ÷ (x₂ − x₁): quanto subiu dividido por quanto andou.', steps: [`Δy = ${fmtN(y2)} − ${par(y1)} = ${fmtN(y2 - y1)}`, `Δx = ${fmtN(x2)} − ${par(x1)} = ${fmtN(dx)}`, `m = ${frac(fmtN(y2 - y1), fmtN(dx))} = <b>${fmtN(m)}</b>`] }; }
+    if (L === 2) { const k = R.nz(-3, 3), a = R.i(-3, 2), b = a + R.i(1, 3); const fa = k * a * a, fb = k * b * b, v = k * (a + b);
+      return { html: `f(x) = ${polyH({ 2: k })}. Qual a <b>taxa média de variação</b> de f entre x = ${fmtN(a)} e x = ${fmtN(b)}?`, ans: A.num(v, 'taxa ='), hint: 'Taxa média = [f(b) − f(a)] ÷ (b − a). Calcule f nos dois pontos primeiro.', steps: [`f(${fmtN(b)}) = ${fmtN(fb)} e f(${fmtN(a)}) = ${fmtN(fa)}`, `Taxa = ${frac(`${fmtN(fb)} − ${par(fa)}`, `${fmtN(b)} − ${par(a)}`)} = ${frac(fmtN(fb - fa), fmtN(b - a))} = <b>${fmtN(v)}</b>`] }; }
+    if (L === 3) { if (R.f() < 0.35) { const c = R.nz(-20, 20); return { html: `f(x) = ${fmtN(c)} (uma constante). Quanto vale f'(x)?`, ans: A.num(0, "f'(x) ="), hint: 'O gráfico de uma constante é uma reta horizontal. Qual a inclinação de uma reta deitada?', steps: ['f não muda quando x muda: Δy = 0', `Inclinação = 0 → f'(x) = <b>0</b>`] }; }
+      const m = R.nz(-9, 9), q = R.i(-9, 9); return { html: `f(x) = ${linH(m, q)} (uma reta). Quanto vale f'(x)?`, ans: A.num(m, "f'(x) ="), hint: 'Numa reta y = mx + q, a inclinação é o número que multiplica o x.', steps: [`Reta y = mx + q com m = ${fmtN(m)} e q = ${fmtN(q)}`, 'A inclinação de uma reta é igual em todo ponto', `f'(x) = m = <b>${fmtN(m)}</b> (o q some: ele só sobe ou desce a reta)`] }; }
+    if (L === 4) { const k = R.nz(-3, 3), b = R.i(-4, 4), a = R.i(-3, 3); const v = 2 * k * a + b;
+      return { html: `Use a definição f'(a) = lim<sub>h→0</sub> ${frac('f(a + h) − f(a)', 'h')} para f(x) = ${polyH({ 2: k, 1: b })} em a = ${fmtN(a)}.`, ans: A.num(v, `f'(${fmtN(a)}) =`), hint: `Escreva f(${fmtN(a)} + h), desenvolva o quadrado, subtraia f(${fmtN(a)}) e divida tudo por h. O que sobrar com h some no limite.`, steps: [`f(${fmtN(a)} + h) − f(${fmtN(a)}) = ${polyH({ 2: k, 1: v }, 'h')}`, `Dividindo por h: ${polyH({ 1: k, 0: v }, 'h')}`, `Com h → 0, o termo com h vira 0: f'(${fmtN(a)}) = <b>${fmtN(v)}</b>`] }; }
+    const a = R.i(1, 5), b = R.i(-5, 5), c = R.i(0, 20), t0 = R.i(1, 4); const v = 2 * a * t0 + b;
+    return { html: `Um carrinho tem posição s(t) = ${polyH({ 2: a, 1: b, 0: c }, 't')} (metros, t em segundos). Qual a <b>velocidade</b> em t = ${t0} s?`, ans: A.num(v, 'v ='), hint: `Velocidade = derivada da posição. Pelo nível 4: (at² + bt + c)' = 2at + b.`, steps: [`v(t) = s'(t) = ${polyH({ 1: 2 * a, 0: b }, 't')}`, `v(${t0}) = ${fmtN(2 * a)}·${t0} + ${par(b)} = <b>${fmtN(v)} m/s</b>`] };
+  } });
+
+topic({ id: 'der-basicas', mod: 'm5', title: 'Derivadas básicas: constante, x e xⁿ (para decorar)',
+  lesson: `<p>Fazer o limite toda vez dá trabalho. Por isso existem <b>regras prontas</b>, que saem da definição e você <b>decora</b>:</p>
+  <table class="tb"><tr><th>função</th><th>derivada</th><th>por quê</th></tr>
+  <tr><td>c (constante)</td><td>0</td><td>não varia: reta deitada</td></tr>
+  <tr><td>x</td><td>1</td><td>reta y = x sobe 1 a cada 1</td></tr>
+  <tr><td>k·x</td><td>k</td><td>inclinação da reta</td></tr>
+  <tr><td>${sup('x', 'n')}</td><td>n·${sup('x', 'n−1')}</td><td>regra da potência</td></tr>
+  <tr><td>c·${sup('x', 'n')}</td><td>c·n·${sup('x', 'n−1')}</td><td>o número da frente fica</td></tr></table>
+  <p class="rule">Frase para decorar: <b>"desce o expoente multiplicando e tira 1 do expoente"</b>.</p>
+  <p class="ex">(${sup('x', 5)})' = 5${sup('x', 4)} &nbsp; (3${sup('x', 4)})' = 3·4${sup('x', 3)} = 12${sup('x', 3)}</p>
+  <p>Raiz e fração viram potência <b>antes</b> de derivar: ${frac(1, sup('x', 2))} = ${sup('x', '−2')}, &nbsp; √x = ${sup('x', '1/2')}.</p>
+  <p>Digite como <code>12x^3</code>, <code>-2x^(-3)</code> ou <code>1/(2sqrt(x))</code>.</p>`,
+  gen(L, R) {
+    if (L === 1) { const k = R.nz(-9, 9), c = R.i(-9, 9);
+      if (R.f() < 0.3) return { html: `f(x) = ${fmtN(k * 3)}. Calcule f'(x).`, ans: A.expr('0', "f'(x) ="), hint: 'Constante não varia: derivada 0.', steps: ['Constante → derivada <b>0</b>'] };
+      return { html: `f(x) = ${linH(k, c)}. Calcule f'(x).`, ans: A.expr(String(k), "f'(x) ="), hint: 'Derive cada parte: (k·x)\' = k e (constante)\' = 0.', steps: [`(${polyH({ 1: k })})' = ${fmtN(k)}`, c ? `(${fmtN(c)})' = 0` : 'Não há constante', `f'(x) = <b>${fmtN(k)}</b>`] }; }
+    if (L === 2) { const n = R.i(2, 7); return { html: `f(x) = ${sup('x', n)}. Calcule f'(x).`, ans: A.expr(`${n}*x^${n - 1}`, "f'(x) ="), hint: 'Desce o expoente multiplicando e tira 1 do expoente.', steps: [`Desce o ${n}: ${n}·x<sup>${n} − 1</sup>`, `f'(x) = <b>${n}${xp(n - 1)}</b>`] }; }
+    if (L === 3) { const n = R.i(2, 6), c = R.pick([-7, -5, -4, -3, -2, 2, 3, 4, 5, 6, 8]); return { html: `f(x) = ${polyH({ [n]: c })}. Calcule f'(x).`, ans: A.expr(`${c * n}*x^${n - 1}`, "f'(x) ="), hint: 'O número da frente fica esperando; derive só o xⁿ e multiplique.', steps: [`(${sup('x', n)})' = ${n}${xp(n - 1)}`, `${fmtN(c)}·${n}${xp(n - 1)} = <b>${polyH({ [n - 1]: c * n })}</b>`] }; }
+    if (L === 4) { const n = R.i(1, 4), c = R.nz(-5, 5); return { html: `f(x) = ${frac(fmtN(c), xp(n))}. Calcule f'(x).`, ans: A.expr(`${-c * n}*x^(${-n - 1})`, "f'(x) ="), hint: `Primeiro reescreva como potência: ${fmtN(c)}x<sup>−${n}</sup>. Depois a regra de sempre.`, steps: [`f = ${fmtN(c)}${sup('x', '−' + n)} (x embaixo = expoente negativo)`, `Desce o −${n} e tira 1: ${fmtN(c)}·(−${n})${sup('x', `−${n} − 1`)}`, `f' = <b>${fmtN(-c * n)}${sup('x', '−' + (n + 1))}</b> = ${frac(fmtN(-c * n), xp(n + 1))}`] }; }
+    const c = R.nz(-6, 6), k = R.pick([2, 3]); return { html: `f(x) = ${fmtN(c)}·${k === 2 ? '√x' : '∛x'}. Calcule f'(x).`, ans: A.expr(`${c}/${k}*x^(1/${k}-1)`, "f'(x) ="), hint: `Reescreva a raiz como potência: ${k === 2 ? '√x' : '∛x'} = x<sup>1/${k}</sup>.`, steps: [`f = ${fmtN(c)}${sup('x', `1/${k}`)}`, `Desce o ${frac(1, k)} e tira 1: ${frac(1, k)} − 1 = −${frac(k - 1, k)}`, `f' = <b>${new Fr(c, k).html()}${sup('x', `−${k - 1}/${k}`)}</b>`] };
+  } });
+
+topic({ id: 'der-pot', mod: 'm5', title: 'Derivadas de polinômios (termo a termo)',
+  lesson: `<p>Uma soma se deriva <b>termo a termo</b>: derive cada pedaço separado com as regras básicas e junte.</p>
+  <p class="rule">(f + g)' = f' + g' &nbsp;&nbsp; (c·f)' = c·f' &nbsp;&nbsp; (${sup('x', 'n')})' = n·${sup('x', 'n−1')} &nbsp;&nbsp; (c)' = 0</p>
+  <p class="ex">(4x³ − 2x + 7)' = 12x² − 2 + 0 = 12x² − 2.</p>
+  <ol><li>Separe os termos pelos sinais + e −.</li><li>Termos com raiz ou x embaixo: reescreva como potência.</li><li>Derive um por um (constante some).</li><li>Junte, mantendo os sinais.</li></ol>
   <p>Digite como <code>12x^2-2</code> ou <code>-2x^(-3)</code>.</p>`,
   gen(L, R) {
-    if (L <= 2) { const n = L === 1 ? 2 : 4; const co = {}; for (let d = n; d >= 0; d--) co[d] = d === n ? R.nz(-6, 6) : R.i(-9, 9); const dc = {}; for (const d in co) if (d > 0) dc[d - 1] = co[d] * d;
-      return { html: `f(x) = ${polyH(co)}. Calcule f'(x).`, ans: A.expr(polyT(dc), "f'(x) ="), hint: 'Desça o expoente multiplicando e diminua 1 no expoente.', steps: [...Object.keys(co).filter(d => d > 0 && co[d]).sort((a, b) => b - a).map(d => `(${polyH({ [d]: co[d] })})' = ${fmtN(co[d])}·${d}·${d - 1 > 1 ? sup('x', d - 1) : d - 1 === 1 ? 'x' : '1'} = ${polyH({ [d - 1]: co[d] * d })}`), 'Constante → 0', `f'(x) = <b>${polyH(dc)}</b>`] }; }
-    if (L === 3) { const n = R.i(1, 4), c = R.nz(-5, 5); return { html: `f(x) = ${frac(fmtN(c), sup('x', n))}. Calcule f'(x).`, ans: A.expr(`${-c * n}*x^(${-n - 1})`, "f'(x) ="), hint: `Reescreva como ${fmtN(c)}x<sup>−${n}</sup>.`, steps: [`f = ${fmtN(c)}${sup('x', '−' + n)}`, `f' = ${fmtN(c)}·(−${n})${sup('x', '−' + (n + 1))} = <b>${fmtN(-c * n)}${sup('x', '−' + (n + 1))}</b>`] }; }
-    if (L === 4) { const c = R.nz(-6, 6), k = R.pick([2, 3]); const kk = new Fr(1, k); return { html: `f(x) = ${fmtN(c)}·${k === 2 ? '√x' : '∛x'}. Calcule f'(x).`, ans: A.expr(`${c}/${k}*x^(1/${k}-1)`, "f'(x) ="), hint: `${k === 2 ? '√x' : '∛x'} = x<sup>1/${k}</sup>.`, steps: [`f = ${fmtN(c)}${sup('x', `1/${k}`)}`, `f' = ${fmtN(c)}·${frac(1, k)}${sup('x', `1/${k} − 1`)} = <b>${new Fr(c, k).html()}${sup('x', `−${k - 1}/${k}`)}</b>`] }; }
+    if (L <= 3) { const n = L === 1 ? 2 : L === 2 ? 3 : R.i(4, 5); const co = {}; for (let d = n; d >= 0; d--) co[d] = d === n ? R.nz(-6, 6) : R.i(-9, 9); const dc = {}; for (const d in co) if (d > 0) dc[d - 1] = co[d] * d;
+      return { html: `f(x) = ${polyH(co)}. Calcule f'(x).`, ans: A.expr(polyT(dc), "f'(x) ="), hint: 'Derive cada termo separado: desça o expoente multiplicando e tire 1. Constante vira 0.', steps: [...Object.keys(co).filter(d => d > 0 && co[d]).sort((a, b) => b - a).map(d => `(${polyH({ [d]: co[d] })})' = ${fmtN(co[d])}·${d}${d - 1 > 0 ? '·' + xp(d - 1) : ''} = ${polyH({ [d - 1]: co[d] * d })}`), 'Constante → 0', `f'(x) = <b>${polyH(dc)}</b>`] }; }
+    if (L === 4) { const a = R.nz(-4, 4), b = R.i(1, 6), c = R.i(1, 5) * 2;
+      return { html: `f(x) = ${polyH({ 3: a })} + ${frac(b, 'x')} + ${c}√x. Calcule f'(x).`, ans: A.expr(`${3 * a}*x^2-${b}/x^2+${c / 2}/sqrt(x)`, "f'(x) ="), hint: `Reescreva antes: ${frac(b, 'x')} = ${b}${sup('x', '−1')} e √x = ${sup('x', '1/2')}.`, steps: [`f = ${polyH({ 3: a })} + ${b}${sup('x', '−1')} + ${c}${sup('x', '1/2')}`, `(${polyH({ 3: a })})' = ${polyH({ 2: 3 * a })}`, `(${b}${sup('x', '−1')})' = −${b}${sup('x', '−2')}`, `(${c}${sup('x', '1/2')})' = ${c / 2}${sup('x', '−1/2')}`, `f'(x) = <b>${polyH({ 2: 3 * a })} − ${frac(b, 'x²')} + ${frac(c / 2, '√x')}</b>`] }; }
     const co = { 3: R.nz(-3, 3), 2: R.i(-5, 5), 1: R.i(-6, 6), 0: R.i(-9, 9) }; const x0 = R.i(-3, 3); const v = 3 * co[3] * x0 * x0 + 2 * co[2] * x0 + co[1];
-    return { html: `f(x) = ${polyH(co)}. Calcule f'(${fmtN(x0)}).`, ans: A.num(v, `f'(${fmtN(x0)}) =`), hint: 'Derive e só depois substitua.', steps: [`f'(x) = ${polyH({ 2: 3 * co[3], 1: 2 * co[2], 0: co[1] })}`, `f'(${fmtN(x0)}) = <b>${fmtN(v)}</b>`] };
+    return { html: `f(x) = ${polyH(co)}. Calcule f'(${fmtN(x0)}).`, ans: A.num(v, `f'(${fmtN(x0)}) =`), hint: 'Primeiro derive (fica uma fórmula com x), só depois troque x pelo número.', steps: [`f'(x) = ${polyH({ 2: 3 * co[3], 1: 2 * co[2], 0: co[1] })}`, `f'(${fmtN(x0)}) = <b>${fmtN(v)}</b>`] };
+  } });
+
+topic({ id: 'der-tab', mod: 'm5', title: 'Derivadas da tabela: eˣ, ln x, sen x, cos x',
+  lesson: `<p>Além da potência, quatro funções aparecem em toda a engenharia. Suas derivadas são para <b>decorar</b>:</p>
+  <table class="tb"><tr><th>f</th><th>f'</th><th>como lembrar</th></tr>
+  <tr><td>${EX}</td><td>${EX}</td><td>a única que é derivada dela mesma</td></tr>
+  <tr><td>ln x</td><td>${frac(1, 'x')}</td><td>"ln vira 1 sobre"</td></tr>
+  <tr><td>sen x</td><td>cos x</td><td>sen → cos</td></tr>
+  <tr><td>cos x</td><td>−sen x</td><td>cos → <b>menos</b> sen (o sinal troca)</td></tr></table>
+  <p class="rule">Ciclo: sen → cos → −sen → −cos → sen (cada seta é uma derivada).</p>
+  <p>Continua valendo: número da frente fica e soma é termo a termo. (5${EX} − 2cos x)' = 5${EX} + 2sen x.</p>
+  <p>Digite: <code>5e^x</code>, <code>cos(x)</code>, <code>-sin(x)</code>, <code>3/x</code>.</p>`,
+  gen(L, R) {
+    if (L === 1) { const c = R.nz(-9, 9), d = R.i(-9, 9); return { html: `f(x) = ${sumH([[c, EX], [d, '']])}. Calcule f'(x).`, ans: A.expr(`${c}*exp(x)`, "f'(x) ="), hint: `(${EX})' = ${EX}. O número da frente fica; constante some.`, steps: [`(${EX})' = ${EX}`, `f'(x) = <b>${sumH([[c, EX]])}</b>`] }; }
+    if (L === 2) { const a = R.nz(-9, 9); return R.f() < 0.5 ? { html: `f(x) = ${sumH([[a, 'sen x']])}. Calcule f'(x).`, ans: A.expr(`${a}*cos(x)`, "f'(x) ="), hint: 'sen → cos.', steps: ['(sen x)\' = cos x', `f'(x) = <b>${sumH([[a, 'cos x']])}</b>`] }
+      : { html: `f(x) = ${sumH([[a, 'cos x']])}. Calcule f'(x).`, ans: A.expr(`${-a}*sin(x)`, "f'(x) ="), hint: 'cos → −sen (atenção ao sinal!).', steps: ['(cos x)\' = −sen x', `${fmtN(a)}·(−sen x) = <b>${sumH([[-a, 'sen x']])}</b>`] }; }
+    if (L === 3) { const c = R.nz(-9, 9); return { html: `f(x) = ${sumH([[c, 'ln x']])}. Calcule f'(x).`, ans: A.expr(`${c}/x`, "f'(x) ="), hint: `(ln x)' = ${frac(1, 'x')}.`, steps: [`(ln x)' = ${frac(1, 'x')}`, `f'(x) = ${fmtN(c)}·${frac(1, 'x')} = <b>${frac(fmtN(c), 'x')}</b>`] }; }
+    if (L === 4) { const a = R.nz(-6, 6), b = R.nz(-6, 6), c = R.nz(-6, 6); return { html: `f(x) = ${sumH([[a, EX], [b, 'sen x'], [c, 'cos x']])}. Calcule f'(x).`, ans: A.expr(`${a}*exp(x)+${b}*cos(x)-${c}*sin(x)`, "f'(x) ="), hint: 'Termo a termo, cada um pela tabela.', steps: [`(${sumH([[a, EX]])})' = ${sumH([[a, EX]])}`, `(${sumH([[b, 'sen x']])})' = ${sumH([[b, 'cos x']])}`, `(${sumH([[c, 'cos x']])})' = ${sumH([[-c, 'sen x']])}`, `f'(x) = <b>${sumH([[a, EX], [b, 'cos x'], [-c, 'sen x']])}</b>`] }; }
+    const n = R.i(2, 4), a = R.nz(-4, 4), b = R.nz(-6, 6), c = R.nz(-6, 6);
+    return { html: `f(x) = ${sumH([[a, xp(n)], [b, 'ln x'], [c, 'sen x']])}. Calcule f'(x).`, ans: A.expr(`${a * n}*x^${n - 1}+${b}/x+${c}*cos(x)`, "f'(x) ="), hint: 'Potência + tabela, termo a termo.', steps: [`(${sumH([[a, xp(n)]])})' = ${polyH({ [n - 1]: a * n })}`, `(${sumH([[b, 'ln x']])})' = ${frac(fmtN(b), 'x')}`, `(${sumH([[c, 'sen x']])})' = ${sumH([[c, 'cos x']])}`, `f'(x) = <b>${polyH({ [n - 1]: a * n })} ${b < 0 ? '−' : '+'} ${frac(Math.abs(b), 'x')} ${c < 0 ? '−' : '+'} ${sumH([[Math.abs(c), 'cos x']])}</b>`] };
   } });
 
 topic({ id: 'der-prod', mod: 'm5', title: 'Derivadas: produto e quociente',
@@ -157,7 +226,7 @@ topic({ id: 'der-cadeia', mod: 'm5', title: 'Derivadas: regra da cadeia',
     return { html: `Derive: f(x) = ${sup('e', polyH({ 2: k, 0: b }))}`, ans: A.expr(`exp(${k}*x^2+(${b}))*${2 * k}*x`, "f'(x) ="), hint: "(e^u)' = e^u·u'.", steps: [`u' = ${polyH({ 1: 2 * k })}`, `f' = <b>${polyH({ 1: 2 * k })}·${sup('e', polyH({ 2: k, 0: b }))}</b>`] };
   } });
 
-topic({ id: 'der-trans', mod: 'm5', title: 'Derivadas de exp, ln e trigonométricas',
+topic({ id: 'der-trans', mod: 'm5', title: 'Derivadas: tabela com cadeia e produto juntos',
   lesson: `<table class="tb"><tr><th>f</th><th>f'</th></tr><tr><td>${sup('e', 'x')}</td><td>${sup('e', 'x')}</td></tr><tr><td>${sup('a', 'x')}</td><td>${sup('a', 'x')}·ln a</td></tr><tr><td>ln x</td><td>${frac(1, 'x')}</td></tr><tr><td>sen x</td><td>cos x</td></tr><tr><td>cos x</td><td>−sen x</td></tr><tr><td>tg x</td><td>sec²x</td></tr></table>
   <p>Combine com a cadeia: (${sup('e', 'kx')})' = k${sup('e', 'kx')}; (ln(kx))' = ${frac(1, 'x')}; (cos(kx))' = −k·sen(kx).</p>
   <p>Digite: <code>3e^(3x)</code>, <code>-2sin(2x)</code>, <code>1/x</code>, <code>ln(x)</code>.</p>`,
@@ -177,6 +246,34 @@ topic({ id: 'der-trans', mod: 'm5', title: 'Derivadas de exp, ln e trigonométri
     const q = opts[R.pick(pool)]();
     return { html: `Derive: ${q.html}`, ans: A.expr(q.v, "f'(x) ="), hint: 'Use a tabela da lição e a regra da cadeia/produto.', steps: [q.s] };
   } });
+
+// treino misturado: escolher a regra antes de calcular
+function mixTopic(o) {
+  topic({ id: o.id, mod: 'm5', title: o.title, lesson: o.lesson,
+    gen(L, R) {
+      if (L === 1) { const [ex, k, why] = R.pick(o.examples); return { html: `${o.ask}<div class="prompt" style="margin-top:6px">${ex}</div>`, ans: A.choice(R, o.rules, k), hint: o.hint1, steps: [why, `Resposta: <b>${o.rules[k]}</b>`] }; }
+      const [id, lv, name] = R.pick(o.pools[L]); const q = byId(id).gen(lv, R);
+      return { ...q, html: `${q.html}<div class="small muted" style="margin-top:6px">Treino misturado: antes de calcular, decida qual ${o.word} usar.</div>`, hint: `${o.word[0].toUpperCase() + o.word.slice(1)}: <b>${name}</b>. ${q.hint}`, steps: [`Identificar: <b>${name}</b>.`, ...q.steps] };
+    } });
+}
+mixTopic({ id: 'der-mix', title: 'Derivadas: qual regra usar? (treino misturado)', word: 'regra',
+  lesson: `<p>Na prova ninguém avisa qual regra usar. Antes de derivar, <b>olhe o formato</b> da função:</p>
+  <ol><li>É uma <b>soma</b> de termos simples (xⁿ, eˣ, ln x, sen x, cos x)? → <b>regras básicas, termo a termo</b>.</li>
+  <li>Duas funções de x <b>multiplicando</b> (x²·sen x)? → <b>produto</b>: u'v + uv'.</li>
+  <li>Uma função de x <b>dividida</b> por outra? → <b>quociente</b>: (u'v − uv')/v².</li>
+  <li>Uma função <b>dentro</b> de outra (algo diferente de x dentro do parêntese, da raiz, do expoente, do sen)? → <b>cadeia</b>: derivada de fora × derivada de dentro.</li></ol>
+  <p class="rule">Pergunta-chave: "se eu fosse calcular f(2) na calculadora, qual seria a <b>última</b> operação?" Soma → termo a termo; vezes → produto; divisão → quociente; aplicar sen/e/potência num resultado → cadeia.</p>
+  <p class="ex">(3x + 1)⁴: primeiro faço 3·2 + 1 e por último elevo a 4 → cadeia.</p>`,
+  ask: 'Qual regra você usa <b>primeiro</b> para derivar esta função?', hint1: 'Pense: se fosse calcular f(2) na calculadora, qual seria a última operação?',
+  rules: ['Regras básicas, termo a termo', 'Regra do produto', 'Regra do quociente', 'Regra da cadeia'],
+  examples: [[`f(x) = ${sup('x', 5)} − 3x² + 7`, 0, 'É soma de potências simples → termo a termo.'], [`f(x) = 4${EX} − cos x`, 0, 'Soma de funções da tabela, cada uma com x puro → termo a termo.'], [`f(x) = 2ln x + ${sup('x', 3)}`, 0, 'Soma de termos simples → termo a termo.'],
+    [`f(x) = x²·sen x`, 1, 'Duas funções de x multiplicando → produto.'], [`f(x) = x·ln x`, 1, 'x vezes ln x → produto.'], [`f(x) = ${EX}·cos x`, 1, 'eˣ vezes cos x → produto.'],
+    [`f(x) = ${frac('sen x', 'x')}`, 2, 'Uma função dividida por outra → quociente.'], [`f(x) = ${frac('x + 1', 'x − 2')}`, 2, 'Fração com x em cima e embaixo → quociente.'], [`f(x) = ${frac(EX, 'x²')}`, 2, 'Divisão de funções de x → quociente.'],
+    [`f(x) = (3x + 1)<sup>4</sup>`, 3, 'Dentro do parêntese há 3x + 1 (não só x) e a última operação é elevar a 4 → cadeia.'], [`f(x) = ${sup('e', 'x²')}`, 3, 'No expoente há x², não só x → cadeia.'], ['f(x) = ln(x² + 1)', 3, 'Dentro do ln há x² + 1 → cadeia.'], ['f(x) = sen(5x)', 3, 'Dentro do sen há 5x → cadeia.'], ['f(x) = √(2x + 7)', 3, 'Dentro da raiz há 2x + 7 → cadeia.']],
+  pools: { 2: [['der-basicas', 3, 'regra da potência'], ['der-pot', 2, 'termo a termo (potência)'], ['der-tab', 4, 'tabela, termo a termo']],
+    3: [['der-prod', 2, 'regra do produto'], ['der-cadeia', 1, 'regra da cadeia'], ['der-tab', 5, 'potência + tabela, termo a termo']],
+    4: [['der-prod', 4, 'regra do quociente'], ['der-cadeia', 3, 'regra da cadeia (raiz)'], ['der-cadeia', 4, 'regra da cadeia (sen de algo)'], ['der-trans', 3, 'cadeia com ln']],
+    5: [['der-trans', 5, 'tabela + cadeia ou produto'], ['der-cadeia', 5, 'regra da cadeia (e de algo)'], ['der-prod', 5, 'regra do quociente'], ['der-trans', 4, 'regra do produto']] } });
 
 topic({ id: 'tangente', mod: 'm5', title: 'Reta tangente',
   lesson: `<p>A reta tangente ao gráfico de f no ponto x₀ "encosta" na curva ali. Sua inclinação é a derivada!</p>
@@ -206,17 +303,61 @@ topic({ id: 'maxmin', mod: 'm5', title: 'Máximos, mínimos e otimização',
     const P = R.i(2, 15) * 4; return { html: `Um retângulo tem perímetro ${P} m. Qual a <b>maior área</b> possível (m²)?`, ans: A.num(P * P / 16, 'A ='), hint: `Lados x e ${P / 2} − x. Maximize A(x) = x(${P / 2} − x).`, steps: [`A(x) = ${P / 2}x − x²`, `A'(x) = ${P / 2} − 2x = 0 → x = ${P / 4}`, `A = ${P / 4}·${P / 4} = <b>${P * P / 16}</b> (é um quadrado!)`] };
   } });
 
-topic({ id: 'int-pot', mod: 'm5', title: 'Integral indefinida (antiderivada)',
-  lesson: `<p>Integrar é o <b>caminho inverso</b> de derivar: ∫f(x)dx = F(x) + C, onde F' = f.</p>
-  <p class="rule">∫${sup('x', 'n')}dx = ${frac(sup('x', 'n+1'), 'n+1')} + C (n ≠ −1) &nbsp;&nbsp; ∫${frac(1, 'x')}dx = ln|x| + C</p>
-  <p>∫${sup('e', 'kx')}dx = ${frac(1, 'k')}${sup('e', 'kx')} + C; ∫cos x dx = sen x + C; ∫sen x dx = −cos x + C.</p>
-  <p class="ex">∫(6x² − 4x + 1)dx = 2x³ − 2x² + x + C.</p>
-  <p>No app, <b>não precisa digitar o + C</b> (qualquer constante é aceita). Confira derivando sua resposta!</p>`,
+topic({ id: 'int-ideia', mod: 'm5', title: 'Integral: a ideia (desfazer a derivada)',
+  lesson: `<p>Integrar é fazer o <b>caminho de volta</b>: dada a derivada f, achar a função F que, derivada, dá f. F se chama <b>antiderivada</b> (ou primitiva).</p>
+  <p class="rule">∫f(x) dx = F(x) + C &nbsp; significa &nbsp; F'(x) = f(x)</p>
+  <p>O <b>+ C</b> existe porque constante some ao derivar: x², x² + 5 e x² − 1 têm a mesma derivada 2x.</p>
+  <table class="tb"><tr><th>derivada (ida)</th><th>integral (volta)</th></tr>
+  <tr><td>(k·x)' = k</td><td>∫k dx = k·x + C</td></tr>
+  <tr><td>(${sup('x', 'n')})' = n${sup('x', 'n−1')}: desce e tira 1</td><td>∫${sup('x', 'n')}dx = ${frac(sup('x', 'n+1'), 'n+1')} + C: <b>soma 1 e divide</b></td></tr></table>
+  <p class="ex">∫x² dx: soma 1 no expoente (3) e divide por 3 → ${frac('x³', 3)} + C. Confere: (${frac('x³', 3)})' = x² ✓</p>
+  <p class="rule">Truque de ouro: <b>toda integral se confere derivando a resposta</b>.</p>
+  <p>No app não precisa digitar o + C.</p>`,
   gen(L, R) {
-    if (L <= 2) { const n = L === 1 ? 1 : 3; const co = {}; for (let d = n; d >= 0; d--) co[d] = R.nz(-4, 4) * (d + 1); const ic = {}; for (const d in co) ic[+d + 1] = new Fr(co[d], +d + 1);
-      return { html: `∫(${polyH(co)}) dx = ?`, ans: A.expr(polyT(ic), 'F(x) =', ['x'], true), hint: 'Some 1 no expoente e divida pelo novo expoente.', steps: [...Object.keys(co).sort((a, b) => b - a).map(d => `∫${polyH({ [d]: co[d] })}dx = ${polyH({ [+d + 1]: ic[+d + 1] })}`), `F(x) = <b>${polyH(ic)} + C</b>`] }; }
-    if (L === 3) { const n = R.i(2, 4), c = R.nz(-4, 4) * (n - 1); return { html: `∫${frac(fmtN(c), sup('x', n))} dx = ?`, ans: A.expr(`${c}*x^(${1 - n})/(${1 - n})`, 'F(x) =', ['x'], true), hint: `Reescreva como ${fmtN(c)}x<sup>−${n}</sup>.`, steps: [`∫${fmtN(c)}${sup('x', '−' + n)}dx = ${fmtN(c)}·${frac(sup('x', 1 - n), 1 - n)}`, `= <b>${fmtN(c / (1 - n))}${sup('x', 1 - n)} + C</b>`] }; }
-    if (L === 4) { const c = R.nz(-6, 6), k = R.nz(-4, 4); return { html: `∫(${frac(fmtN(c), 'x')} + ${sup('e', polyH({ 1: k }))}) dx = ?`, ans: A.expr(`${c}*ln(x)+exp(${k}*x)/${k}`, 'F(x) =', ['x'], true), hint: 'Integre cada parte: 1/x → ln x; e^(kx) → e^(kx)/k.', steps: [`∫${frac(fmtN(c), 'x')}dx = ${fmtN(c)}ln|x|`, `∫${sup('e', polyH({ 1: k }))}dx = ${frac(1, fmtN(k))}${sup('e', polyH({ 1: k }))}`, `<b>${fmtN(c)}ln|x| + ${new Fr(1, k).html()}${sup('e', polyH({ 1: k }))} + C</b>`] }; }
+    if (L === 1) { const n = R.i(2, 4), k = (n + 1) * R.nz(-3, 3); const c = new Fr(k, n + 1);
+      const opts = [polyH({ [n + 1]: c }), polyH({ [n - 1]: k * n }), polyH({ [n + 1]: k }), polyH({ [n]: c })];
+      return { html: `Qual função F(x) tem derivada F'(x) = ${polyH({ [n]: k })}?`, ans: A.choice(R, opts, 0), hint: 'Derive cada opção. A que der exatamente a função do enunciado é a resposta.', steps: [`Volta da potência: soma 1 no expoente (${n + 1}) e divide por ${n + 1}`, `${fmtN(k)}·${frac(sup('x', n + 1), n + 1)} = ${polyH({ [n + 1]: c })}`, `Conferindo: (${polyH({ [n + 1]: c })})' = ${fmtN(c.v)}·${n + 1}${xp(n)} = ${polyH({ [n]: k })} ✓ → <b>${polyH({ [n + 1]: c })}</b>`] }; }
+    if (L === 2) { const k = R.nz(-12, 12); return { html: `∫${fmtN(k)} dx = ?`, ans: A.expr(`${k}*x`, 'F(x) =', ['x'], true), hint: 'Qual função tem derivada constante? Uma reta: (k·x)\' = k.', steps: [`(${polyH({ 1: k })})' = ${fmtN(k)}`, `∫${fmtN(k)} dx = <b>${polyH({ 1: k })} + C</b>`] }; }
+    if (L === 3) { const n = R.i(1, 5); return { html: `∫${xp(n)} dx = ?`, ans: A.expr(`x^${n + 1}/${n + 1}`, 'F(x) =', ['x'], true), hint: 'Soma 1 no expoente e divide pelo novo expoente.', steps: [`Novo expoente: ${n} + 1 = ${n + 1}`, `∫${xp(n)} dx = <b>${frac(sup('x', n + 1), n + 1)} + C</b>`, `Confere: (${frac(sup('x', n + 1), n + 1)})' = ${xp(n)} ✓`] }; }
+    if (L === 4) { const n = R.i(1, 4), c = (n + 1) * R.nz(-4, 4); return { html: `∫${polyH({ [n]: c })} dx = ?`, ans: A.expr(`${c / (n + 1)}*x^${n + 1}`, 'F(x) =', ['x'], true), hint: 'O número da frente fica; integre só o xⁿ (soma 1 e divide).', steps: [`∫${xp(n)} dx = ${frac(sup('x', n + 1), n + 1)}`, `${fmtN(c)}·${frac(sup('x', n + 1), n + 1)} = <b>${polyH({ [n + 1]: c / (n + 1) })} + C</b>`] }; }
+    if (R.f() < 0.5) { const n = R.i(2, 4), c = R.nz(-4, 4) * (n - 1); return { html: `∫${frac(fmtN(c), sup('x', n))} dx = ?`, ans: A.expr(`${c}*x^(${1 - n})/(${1 - n})`, 'F(x) =', ['x'], true), hint: `Reescreva como ${fmtN(c)}x<sup>−${n}</sup> e use soma 1 e divide.`, steps: [`${frac(fmtN(c), sup('x', n))} = ${fmtN(c)}${sup('x', '−' + n)}`, `−${n} + 1 = ${1 - n}: ${fmtN(c)}·${frac(sup('x', 1 - n), 1 - n)}`, `= <b>${fmtN(c / (1 - n))}${sup('x', 1 - n)} + C</b>`] }; }
+    const c = 3 * R.nz(-3, 3); return { html: `∫${fmtN(c)}√x dx = ?`, ans: A.expr(`${2 * c / 3}*x^(3/2)`, 'F(x) =', ['x'], true), hint: '√x = x<sup>1/2</sup>. Soma 1: 1/2 + 1 = 3/2, e divide por 3/2 (= multiplica por 2/3).', steps: [`√x = ${sup('x', '1/2')}`, `∫${sup('x', '1/2')}dx = ${frac(sup('x', '3/2'), '3/2')} = ${frac(2, 3)}${sup('x', '3/2')}`, `${fmtN(c)}·${frac(2, 3)}${sup('x', '3/2')} = <b>${fmtN(2 * c / 3)}${sup('x', '3/2')} + C</b>`] };
+  } });
+
+topic({ id: 'int-pot', mod: 'm5', title: 'Integral de polinômios e potências (termo a termo)',
+  lesson: `<p>Como na derivada, a integral de uma soma é feita <b>termo a termo</b>.</p>
+  <p class="rule">∫(f + g)dx = ∫f dx + ∫g dx &nbsp;&nbsp; ∫c·f dx = c∫f dx &nbsp;&nbsp; ∫${sup('x', 'n')}dx = ${frac(sup('x', 'n+1'), 'n+1')} (n ≠ −1)</p>
+  <ol><li>Se tiver produto de parênteses, <b>distribua</b> antes.</li><li>Raiz e x embaixo: reescreva como potência.</li><li>Em cada termo: soma 1 no expoente e divide.</li><li>Junte e coloque + C. Confira derivando!</li></ol>
+  <p class="ex">∫(6x² − 4x + 1)dx = 2x³ − 2x² + x + C.</p>`,
+  gen(L, R) {
+    if (L === 1) { const a = 2 * R.nz(-4, 4), b = R.nz(-9, 9); return { html: `∫(${linH(a, b)}) dx = ?`, ans: A.expr(`${a / 2}*x^2+${b}*x`, 'F(x) =', ['x'], true), hint: 'Dois termos: ∫ax dx = a·x²/2 e ∫b dx = b·x.', steps: [`∫${polyH({ 1: a })} dx = ${polyH({ 2: a / 2 })}`, `∫${fmtN(b)} dx = ${polyH({ 1: b })}`, `F(x) = <b>${polyH({ 2: a / 2, 1: b })} + C</b>`] }; }
+    if (L === 2) { const co = {}; for (let d = 3; d >= 0; d--) co[d] = R.nz(-4, 4) * (d + 1); const ic = {}; for (const d in co) ic[+d + 1] = new Fr(co[d], +d + 1);
+      return { html: `∫(${polyH(co)}) dx = ?`, ans: A.expr(polyT(ic), 'F(x) =', ['x'], true), hint: 'Cada termo: some 1 no expoente e divida pelo novo expoente.', steps: [...Object.keys(co).sort((a, b) => b - a).map(d => `∫${polyH({ [d]: co[d] })}dx = ${polyH({ [+d + 1]: ic[+d + 1] })}`), `F(x) = <b>${polyH(ic)} + C</b>`] }; }
+    if (L === 3) { const a = R.nz(-3, 3), c = R.nz(-6, 6); return { html: `∫(${polyH({ 2: 3 * a })} ${c < 0 ? '−' : '+'} ${frac(Math.abs(c), 'x²')}) dx = ?`, ans: A.expr(`${a}*x^3-(${c})/x`, 'F(x) =', ['x'], true), hint: `Reescreva ${frac(1, 'x²')} = ${sup('x', '−2')}. Ao integrar: −2 + 1 = −1.`, steps: [`∫${polyH({ 2: 3 * a })}dx = ${polyH({ 3: a })}`, `∫${fmtN(c)}${sup('x', '−2')}dx = ${fmtN(c)}·${frac(sup('x', '−1'), '−1')} = ${fmtN(-c)}${sup('x', '−1')}`, `F(x) = <b>${polyH({ 3: a })} ${-c < 0 ? '−' : '+'} ${frac(Math.abs(c), 'x')} + C</b>`] }; }
+    if (L === 4) { const a = 3 * R.nz(-3, 3), b = 2 * R.nz(-3, 3); return { html: `∫(${fmtN(a)}√x ${b < 0 ? '−' : '+'} ${polyH({ 1: Math.abs(b) })}) dx = ?`, ans: A.expr(`${2 * a / 3}*x^(3/2)+${b / 2}*x^2`, 'F(x) =', ['x'], true), hint: '√x = x^(1/2) → soma 1: x^(3/2), divide por 3/2 (multiplica por 2/3).', steps: [`∫${fmtN(a)}${sup('x', '1/2')}dx = ${fmtN(a)}·${frac(2, 3)}${sup('x', '3/2')} = ${fmtN(2 * a / 3)}${sup('x', '3/2')}`, `∫${polyH({ 1: b })}dx = ${polyH({ 2: b / 2 })}`, `F(x) = <b>${fmtN(2 * a / 3)}${sup('x', '3/2')} ${b < 0 ? '−' : '+'} ${polyH({ 2: Math.abs(b) / 2 })} + C</b>`] }; }
+    const p = R.nz(-5, 5), q = R.nz(-5, 5); const ic = { 3: new Fr(1, 3), 2: new Fr(p + q, 2), 1: p * q };
+    return { html: `∫(${linH(1, p)})(${linH(1, q)}) dx = ?`, ans: A.expr(polyT(ic), 'F(x) =', ['x'], true), hint: 'Não existe "integral do produto" simples: distribua primeiro (chuveirinho), depois integre termo a termo.', steps: [`Distribuindo: ${polyH({ 2: 1, 1: p + q, 0: p * q })}`, `∫ termo a termo: ${polyH(ic)}`, `F(x) = <b>${polyH(ic)} + C</b>`] };
+  } });
+
+topic({ id: 'int-tab', mod: 'm5', title: 'Integrais da tabela: eˣ, 1/x, sen x, cos x',
+  lesson: `<p>Leia a tabela de derivadas <b>ao contrário</b>:</p>
+  <table class="tb"><tr><th>integral</th><th>resultado</th><th>porque</th></tr>
+  <tr><td>∫${EX}dx</td><td>${EX} + C</td><td>(${EX})' = ${EX}</td></tr>
+  <tr><td>∫${frac(1, 'x')}dx</td><td>ln|x| + C</td><td>(ln x)' = ${frac(1, 'x')} (é o caso n = −1)</td></tr>
+  <tr><td>∫cos x dx</td><td>sen x + C</td><td>(sen x)' = cos x</td></tr>
+  <tr><td>∫sen x dx</td><td>−cos x + C</td><td>(−cos x)' = sen x</td></tr></table>
+  <p class="rule">Com kx dentro: <b>divide por k</b>. ∫${sup('e', 'kx')}dx = ${frac(sup('e', 'kx'), 'k')}, &nbsp; ∫cos(kx)dx = ${frac('sen(kx)', 'k')}, &nbsp; ∫sen(kx)dx = −${frac('cos(kx)', 'k')}</p>
+  <p>Cuidado com o sinal do seno: <b>derivada</b> de cos tem menos; <b>integral</b> de sen tem menos.</p>`,
+  gen(L, R) {
+    if (L === 1) { const c = R.nz(-9, 9); return { html: `∫${sumH([[c, EX]])} dx = ?`, ans: A.expr(`${c}*exp(x)`, 'F(x) =', ['x'], true), hint: `∫${EX}dx = ${EX}. O número da frente fica.`, steps: [`∫${EX}dx = ${EX}`, `F(x) = <b>${sumH([[c, EX]])} + C</b>`] }; }
+    if (L === 2) { const a = R.nz(-9, 9); return R.f() < 0.5 ? { html: `∫${sumH([[a, 'cos x']])} dx = ?`, ans: A.expr(`${a}*sin(x)`, 'F(x) =', ['x'], true), hint: 'Que função tem derivada cos x? sen x.', steps: ['∫cos x dx = sen x', `F(x) = <b>${sumH([[a, 'sen x']])} + C</b>`] }
+      : { html: `∫${sumH([[a, 'sen x']])} dx = ?`, ans: A.expr(`${-a}*cos(x)`, 'F(x) =', ['x'], true), hint: 'Que função tem derivada sen x? −cos x (atenção ao sinal).', steps: ['∫sen x dx = −cos x', `F(x) = <b>${sumH([[-a, 'cos x']])} + C</b>`] }; }
+    if (L === 3) { const c = R.nz(-9, 9); return { html: `∫${frac(fmtN(c), 'x')} dx = ?`, ans: A.expr(`${c}*ln(x)`, 'F(x) =', ['x'], true), hint: `∫${frac(1, 'x')}dx = ln|x| (a regra da potência não serve para n = −1).`, steps: [`∫${frac(1, 'x')}dx = ln|x|`, `F(x) = <b>${fmtN(c)}ln|x| + C</b>`] }; }
+    if (L === 4) { const k = R.pick([-4, -3, -2, 2, 3, 4, 5]); const t = R.i(0, 2);
+      if (t === 0) return { html: `∫${sup('e', polyH({ 1: k }))} dx = ?`, ans: A.expr(`exp(${k}*x)/${k}`, 'F(x) =', ['x'], true), hint: `Divide por ${fmtN(k)}: derivando ${sup('e', polyH({ 1: k }))} aparece um ${fmtN(k)} que precisamos cancelar.`, steps: [`∫${sup('e', 'kx')}dx = ${frac(sup('e', 'kx'), 'k')} com k = ${fmtN(k)}`, `F(x) = <b>${new Fr(1, k).html()}${sup('e', polyH({ 1: k }))} + C</b>`] };
+      if (t === 1) return { html: `∫cos(${polyH({ 1: k })}) dx = ?`, ans: A.expr(`sin(${k}*x)/${k}`, 'F(x) =', ['x'], true), hint: `∫cos(kx)dx = sen(kx)/k, com k = ${fmtN(k)}.`, steps: [`k = ${fmtN(k)}`, `F(x) = <b>${new Fr(1, k).html()}sen(${polyH({ 1: k })}) + C</b>`] };
+      return { html: `∫sen(${polyH({ 1: k })}) dx = ?`, ans: A.expr(`-cos(${k}*x)/${k}`, 'F(x) =', ['x'], true), hint: `∫sen(kx)dx = −cos(kx)/k, com k = ${fmtN(k)}.`, steps: [`k = ${fmtN(k)}`, `F(x) = <b>${new Fr(-1, k).html()}cos(${polyH({ 1: k })}) + C</b>`] }; }
+    if (R.f() < 0.5) { const c = R.nz(-6, 6), k = R.nz(-4, 4); return { html: `∫(${frac(fmtN(c), 'x')} + ${sup('e', polyH({ 1: k }))}) dx = ?`, ans: A.expr(`${c}*ln(x)+exp(${k}*x)/${k}`, 'F(x) =', ['x'], true), hint: 'Integre cada parte: 1/x → ln x; e^(kx) → e^(kx)/k.', steps: [`∫${frac(fmtN(c), 'x')}dx = ${fmtN(c)}ln|x|`, `∫${sup('e', polyH({ 1: k }))}dx = ${frac(1, fmtN(k))}${sup('e', polyH({ 1: k }))}`, `<b>${fmtN(c)}ln|x| + ${new Fr(1, k).html()}${sup('e', polyH({ 1: k }))} + C</b>`] }; }
     const a = R.nz(-5, 5), b = R.nz(-5, 5); return { html: `∫(${fmtN(a)}cos x + ${fmtN(b)}√x) dx = ?`, ans: A.expr(`${a}*sin(x)+${b}*2/3*x^(3/2)`, 'F(x) =', ['x'], true), hint: '√x = x^(1/2).', steps: [`∫${fmtN(a)}cos x dx = ${fmtN(a)}sen x`, `∫${fmtN(b)}${sup('x', '1/2')}dx = ${fmtN(b)}·${frac(2, 3)}${sup('x', '3/2')}`, `<b>${fmtN(a)}sen x + ${new Fr(2 * b, 3).html()}${sup('x', '3/2')} + C</b>`] };
   } });
 
@@ -226,11 +367,13 @@ topic({ id: 'int-def', mod: 'm5', title: 'Integral definida (Teorema Fundamental
   <p class="ex">∫<sub>0</sub><sup>2</sup> 3x² dx = [x³]<sub>0</sub><sup>2</sup> = 8 − 0 = 8.</p>
   <p>Área abaixo do eixo x conta negativo.</p>`,
   gen(L, R) {
-    if (L <= 3) { const a = R.i(-2, 1), b = a + R.i(1, 3); const co = L === 1 ? { 1: R.nz(-4, 4), 0: R.i(-3, 3) } : L === 2 ? { 2: R.nz(-3, 3) * 3, 0: R.i(-3, 3) } : { 3: R.nz(-2, 2) * 4, 2: R.i(-3, 3) * 3, 1: R.i(-4, 4) * 2 };
+    if (L === 1) { const k = R.nz(-6, 6), a = R.i(-3, 2), b = a + R.i(1, 4); return { html: `∫<sub>${fmtN(a)}</sub><sup>${fmtN(b)}</sup> ${fmtN(k)} dx = ?`, graph: { view: { x0: a - 2, x1: b + 2, y0: Math.min(0, k) - 2, y1: Math.max(0, k) + 2 }, fns: [{ f: () => k }] }, ans: A.num(k * (b - a)), hint: 'É a área de um retângulo: altura × base. Ou: F(x) = kx e faça F(b) − F(a).', steps: [`Altura = ${fmtN(k)}, base = ${fmtN(b)} − ${par(a)} = ${b - a}`, `F(x) = ${polyH({ 1: k })} → F(${fmtN(b)}) − F(${fmtN(a)}) = ${fmtN(k * b)} − ${par(k * a)}`, `= <b>${fmtN(k * (b - a))}</b>${k < 0 ? ' (negativo: a área está abaixo do eixo x)' : ''}`] }; }
+    const useSin = L === 4 && R.f() < 0.5;
+    if (L <= 4 && !useSin) { const a = R.i(-2, 1), b = a + R.i(1, 3); const co = L === 2 ? { 1: R.nz(-4, 4), 0: R.i(-3, 3) } : L === 3 ? { 2: R.nz(-3, 3) * 3, 0: R.i(-3, 3) } : { 3: R.nz(-2, 2) * 4, 2: R.i(-3, 3) * 3, 1: R.i(-4, 4) * 2 };
       const ic = {}; for (const d in co) ic[+d + 1] = new Fr(co[d], +d + 1); const F = x => Object.entries(ic).reduce((s, [d, c]) => s.add(c.mul(new Fr(x ** d))), new Fr(0));
       const v = F(b).sub(F(a));
       return { html: `∫<sub>${fmtN(a)}</sub><sup>${fmtN(b)}</sup> (${polyH(co)}) dx = ?`, ans: { ...A.frac(v), simp: true }, hint: 'Ache F (antiderivada) e calcule F(b) − F(a).', steps: [`F(x) = ${polyH(ic)}`, `F(${fmtN(b)}) = ${F(b).html()}, F(${fmtN(a)}) = ${F(a).html()}`, `F(b) − F(a) = <b>${v.html()}</b>`] }; }
-    if (L === 4) { const k = R.i(1, 3); return { html: `∫<sub>0</sub><sup>π</sup> ${k === 1 ? '' : k}sen(x) dx = ?`, ans: A.num(2 * k), hint: '∫sen x dx = −cos x.', steps: [`[−${k === 1 ? '' : k}cos x]<sub>0</sub><sup>π</sup> = −${k}cos π + ${k}cos 0 = ${k} + ${k} = <b>${2 * k}</b>`] }; }
+    if (useSin) { const k = R.i(1, 3); return { html: `∫<sub>0</sub><sup>π</sup> ${k === 1 ? '' : k}sen(x) dx = ?`, ans: A.num(2 * k), hint: '∫sen x dx = −cos x.', steps: [`[−${k === 1 ? '' : k}cos x]<sub>0</sub><sup>π</sup> = −${k}cos π + ${k}cos 0 = ${k} + ${k} = <b>${2 * k}</b>`] }; }
     const k = R.i(1, 3); return { html: `∫<sub>0</sub><sup>${k}</sup> ${sup('e', 'x')} dx = ? &nbsp;(digite como <code>e^${k}-1</code>)`, ans: A.num(Math.exp(k) - 1), hint: 'A antiderivada de eˣ é eˣ.', steps: [`[${sup('e', 'x')}]<sub>0</sub><sup>${k}</sup> = <b>${sup('e', k)} − 1</b>`] };
   } });
 
@@ -261,6 +404,24 @@ topic({ id: 'int-partes', mod: 'm5', title: 'Integração por partes',
     if (L === 4) { const n = R.i(1, 3); return { html: `∫${n === 1 ? 'x' : sup('x', n)}·ln(x) dx = ?`, ans: A.expr(`x^${n + 1}*ln(x)/${n + 1}-x^${n + 1}/${(n + 1) ** 2}`, 'F(x) =', ['x'], true), hint: 'L vem antes de A: u = ln x.', steps: [`u = ln x, dv = ${sup('x', n)}dx → v = ${frac(sup('x', n + 1), n + 1)}`, `= ${frac(sup('x', n + 1) + 'ln x', n + 1)} − ${frac(sup('x', n + 1), (n + 1) ** 2)} + C`] }; }
     return { html: `∫x²·${sup('e', 'x')} dx = ?`, ans: A.expr('exp(x)*(x^2-2*x+2)', 'F(x) =', ['x'], true), hint: 'Partes duas vezes (u = x², depois u = x).', steps: ['1ª: x²eˣ − ∫2x eˣdx', '2ª: ∫2x eˣdx = 2eˣ(x − 1)', '<b>eˣ(x² − 2x + 2) + C</b>'] };
   } });
+
+mixTopic({ id: 'int-mix', title: 'Integrais: qual técnica usar? (treino misturado)', word: 'técnica',
+  lesson: `<p>Antes de integrar, <b>olhe o formato</b> e siga esta ordem de perguntas:</p>
+  <ol><li>Dá para <b>simplificar</b> antes? (distribuir parênteses, dividir cada termo pelo denominador simples) → faça isso primeiro.</li>
+  <li>Cada termo já está na <b>tabela</b> (xⁿ, eˣ, 1/x, sen, cos, com x puro ou kx)? → <b>tabela, termo a termo</b>.</li>
+  <li>Aparece uma função <b>e a derivada dela</b> multiplicando (2x junto de x² + 1; cos x junto de sen x; numerador = derivada do denominador)? → <b>substituição</b>, u = a de dentro.</li>
+  <li>Produto de dois tipos diferentes (x·eˣ, x·cos x, ln x sozinho)? → <b>por partes</b>, u pela ordem LIATE.</li></ol>
+  <p class="rule">Na dúvida entre substituição e partes: calcule a derivada da "parte de dentro". Se ela aparece (a menos de um número) no resto da integral → substituição. Se não → partes.</p>`,
+  ask: 'Qual técnica você usa para resolver esta integral?', hint1: 'Primeiro veja se dá para simplificar; depois se está na tabela; depois procure "função + derivada dela" (substituição); por último, partes.',
+  rules: ['Tabela, termo a termo', 'Substituição (u = parte de dentro)', 'Por partes (LIATE)', 'Distribuir ou simplificar antes'],
+  examples: [['∫(3x² − 4x + 1) dx', 0, 'Soma de potências simples → tabela termo a termo.'], [`∫(5${EX} + ${frac(2, 'x')}) dx`, 0, 'Cada termo está na tabela → termo a termo.'], ['∫cos x dx', 0, 'Direto da tabela.'],
+    ['∫2x·(x² + 1)<sup>5</sup> dx', 1, '2x é a derivada de x² + 1 → substituição com u = x² + 1.'], ['∫sen<sup>3</sup>x·cos x dx', 1, 'cos x é a derivada de sen x → u = sen x.'], [`∫${frac('2x + 3', 'x² + 3x + 1')} dx`, 1, 'O numerador é a derivada do denominador → u = denominador.'], [`∫x·${sup('e', 'x²')} dx`, 1, 'A derivada de x² é 2x, e o x está ali → u = x².'],
+    [`∫x·${EX} dx`, 2, 'Produto de algébrica (x) com exponencial, sem "derivada de dentro" → partes, u = x.'], ['∫x·cos x dx', 2, 'Algébrica vezes trigonométrica → partes, u = x.'], ['∫ln x dx', 2, 'ln x sozinho não está na tabela de integrais → partes com u = ln x, dv = dx.'],
+    ['∫(x + 1)(x − 2) dx', 3, 'Produto de parênteses de polinômio → distribua e integre termo a termo.'], [`∫${frac('x³ + x', 'x')} dx`, 3, 'Divida cada termo por x: x² + 1, aí é tabela.']],
+  pools: { 2: [['int-pot', 2, 'tabela termo a termo'], ['int-tab', 4, 'tabela (com kx: divide por k)'], ['int-subst', 1, 'substituição, u = x² + c']],
+    3: [['int-subst', 3, 'substituição, u = expoente'], ['int-partes', 1, 'por partes, u = x'], ['int-tab', 5, 'tabela termo a termo'], ['int-pot', 5, 'distribuir antes, depois tabela']],
+    4: [['int-subst', 4, 'substituição (numerador = derivada do denominador)'], ['int-partes', 2, 'por partes, u = x'], ['int-partes', 3, 'por partes, u = ln x e dv = dx']],
+    5: [['int-partes', 4, 'por partes, u = ln x'], ['int-partes', 5, 'por partes duas vezes'], ['int-subst', 5, 'substituição, u = sen x']] } });
 
 topic({ id: 'area', mod: 'm5', title: 'Área entre curvas',
   lesson: `<p class="rule">Área entre f (em cima) e g (embaixo), de a até b: A = ∫<sub>a</sub><sup>b</sup> [f(x) − g(x)] dx</p>
