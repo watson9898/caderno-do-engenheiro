@@ -1,7 +1,7 @@
 // ===== Caderno do Engenheiro — interface =====
 'use strict';
 const KEY = 'cadernoEng.v1';
-const APP_VER = 'v2.0';
+const APP_VER = 'v2.1';
 const NEED = 8;            // exercícios por nível no livro
 const LEVELS = 5;
 const LV_NAMES = ['Fácil', 'Básico', 'Médio', 'Intermediário', 'Avançado'];
@@ -343,7 +343,7 @@ function saveQNote(text) {
 
 // ---------- campos de resposta ----------
 let lastInput = null;
-function cellInput(cls = '', ph = '') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="${ph}">`; }
+function cellInput(cls = '', ph = '') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none" placeholder="${ph}">`; }
 function buildKeysHtml(a, cellCount) {
   const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   let syms = [];
@@ -394,12 +394,21 @@ function renderAnswer(a, q) {
     <div class="small muted">Navegue com a mira (estilo corretora): marque <b>3 pontos</b> para traçar uma parábola exata, <b>2 pontos</b> para reta, ou use <b>✋ Mover</b> e <b>+/−</b> para ajustar o gráfico.</div>`;
   if (['num', 'frac', 'fields', 'expr', 'guided', 'mat'].includes(a.t)) h += buildKeysHtml(a, cellCount);
   box.innerHTML = h;
+  const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const setActiveCell = el => {
+    lastInput = el;
+    box.querySelectorAll('input.cell').forEach(x => x.classList.toggle('active', x === el));
+    if (a.t === 'guided' && $('#pv')) $('#pv').innerHTML = prettyExpr(el.value) || '<span class="small muted">Prévia visual do campo atual</span>';
+  };
   box.querySelectorAll('input.cell').forEach((el, k) => {
-    el.onfocus = () => { lastInput = el; if (a.t === 'guided' && $('#pv')) $('#pv').innerHTML = prettyExpr(el.value) || '<span class="small muted">Prévia visual do campo atual</span>'; };
+    if (isTouch) el.readOnly = true; // impede teclado nativo do celular (iOS/Android) nas respostas
+    el.onfocus = () => setActiveCell(el);
+    el.onclick = () => setActiveCell(el);
     el.onkeydown = e => { if (e.key === 'Enter') { const all = [...box.querySelectorAll('input.cell')]; if (k < all.length - 1) all[k + 1].focus(); else check(); } };
     if (a.t === 'expr' || a.t === 'guided') el.oninput = () => { $('#pv').innerHTML = prettyExpr(el.value) || '<span class="small muted">Prévia visual da equação</span>'; };
   });
-  const first = box.querySelector('input.cell'); lastInput = first;
+  const first = box.querySelector('input.cell');
+  if (first) setActiveCell(first);
   box.querySelectorAll('.keys button').forEach(b => b.onclick = e => { e.preventDefault(); insertKey(b.dataset.k); });
   box.querySelectorAll('.keys button').forEach(b => b.onmousedown = e => e.preventDefault());
   if (a.t === 'choice') box.querySelectorAll('.choice').forEach(b => b.onclick = () => { box.querySelectorAll('.choice').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); cur.choice = +b.dataset.k; });
@@ -420,23 +429,35 @@ function renderAnswer(a, q) {
 }
 function insertKey(k) {
   const el = lastInput; if (!el) return;
+  const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   if (k === '⇥') {
     const all = [...$('#ans').querySelectorAll('input.cell')];
     const idx = all.indexOf(el);
     const next = all[(idx + 1) % all.length];
-    if (next) { lastInput = next; next.focus(); }
+    if (next) {
+      lastInput = next;
+      all.forEach(x => x.classList.toggle('active', x === next));
+      if (!isTouch) next.focus();
+      if ($('#pv') && cur && cur.q.ans.t === 'guided') $('#pv').innerHTML = prettyExpr(next.value) || '<span class="small muted">Prévia visual do campo atual</span>';
+    }
     return;
   }
+  const len = el.value.length;
+  const s = isTouch ? len : (el.selectionStart ?? len);
+  const e2 = isTouch ? len : (el.selectionEnd ?? len);
   if (k === 'a/b') {
-    const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length;
     el.value = el.value.slice(0, s) + '()/()' + el.value.slice(e2);
-    el.setSelectionRange(s + 1, s + 1);
-    el.dispatchEvent(new Event('input')); el.focus();
-    return;
+    if (!isTouch) el.setSelectionRange(s + 1, s + 1);
+  } else if (k === '⌫') {
+    if (s === e2 && s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(e2); if (!isTouch) el.setSelectionRange(s - 1, s - 1); }
+    else { el.value = el.value.slice(0, s) + el.value.slice(e2); if (!isTouch) el.setSelectionRange(s, s); }
+  } else {
+    const ins = k === '−' ? '-' : k === '·' ? '*' : k;
+    el.value = el.value.slice(0, s) + ins + el.value.slice(e2);
+    if (!isTouch) el.setSelectionRange(s + ins.length, s + ins.length);
   }
-  if (k === '⌫') { const s = el.selectionStart, e2 = el.selectionEnd; if (s === e2 && s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(e2); el.setSelectionRange(s - 1, s - 1); } else { el.value = el.value.slice(0, s) + el.value.slice(e2); el.setSelectionRange(s, s); } }
-  else { const ins = k === '−' ? '-' : k === '·' ? '*' : k; const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length; el.value = el.value.slice(0, s) + ins + el.value.slice(e2); el.setSelectionRange(s + ins.length, s + ins.length); }
-  el.dispatchEvent(new Event('input')); el.focus();
+  el.dispatchEvent(new Event('input'));
+  if (!isTouch) el.focus();
 }
 function prettyExpr(s) {
   if (!s.trim()) return '';

@@ -122,7 +122,7 @@ sup { font-size: .7em; line-height: 0; }
 .alab { font-size: 13px; color: var(--ink2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
 .cell { font-family: var(--mono); font-size: 22px; padding: 6px 8px; min-width: 64px; width: 7ch; text-align: center; border: 2px solid var(--line); border-radius: 4px; outline: none;
   background-color: var(--card); background-image: linear-gradient(var(--grid2) 1px, transparent 1px), linear-gradient(90deg, var(--grid2) 1px, transparent 1px); background-size: 12px 12px; }
-.cell:focus { box-shadow: 0 0 0 3px var(--grid2); }
+.cell:focus, .cell.active { box-shadow: 0 0 0 3px var(--grid2); border-color: var(--ink); }
 .cell.wide { width: 100%; text-align: left; }
 .field { display: inline-flex; align-items: center; gap: 6px; margin: 4px 10px 4px 0; font-family: var(--serif); font-size: 19px; }
 .fracbox { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
