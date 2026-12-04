@@ -18,7 +18,8 @@ body {
   font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent; min-height: 100vh;
 }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.btn:active, .choice:active { transform: scale(.98); }
 input, textarea { font: inherit; color: var(--ink); }
 code { font-family: var(--mono); font-size: .9em; background: var(--soft); padding: 0 4px; border-radius: 3px; }
 
@@ -27,6 +28,7 @@ code { font-family: var(--mono); font-size: .9em; background: var(--soft); paddi
   background: var(--paper); border-bottom: 2px solid var(--line); }
 .brand { flex: 1; display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
 .brand-t { font-family: var(--serif); font-size: 19px; font-weight: 700; letter-spacing: .2px; }
+.ver { font-family: var(--mono); font-size: 11.5px; font-weight: 600; border: 1px solid var(--ink2); border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: middle; color: var(--ink2); }
 .brand-s { font-size: 12.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-btn { background: none; border: 1.5px solid var(--line); border-radius: var(--r); padding: 4px 10px; min-height: 36px; }
 .tb-notes span { font-size: 14px; }
@@ -73,15 +75,16 @@ h1 { font-size: 26px; } h2 { font-size: 21px; } h3 { font-size: 18px; }
 .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .levels .btn { padding: 8px 0; }
 
-/* matemática */
-.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; font-size: .92em; line-height: 1.15; }
-.fr > .fn { border-bottom: 1.4px solid currentColor; padding: 0 3px; } .fr > .fd { padding: 0 3px; }
+/* matemática — ajustada para caber bem em qualquer tela */
+.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 2px 3px; font-size: .92em; line-height: 1.15; }
+.fr > .fn { border-bottom: 1.4px solid currentColor; padding: 0 4px 1px; } .fr > .fd { padding: 1px 4px 0; }
 .ov { border-top: 1.4px solid currentColor; padding: 0 2px; }
 sup { font-size: .7em; line-height: 0; }
-.mat, .det { display: inline-flex; flex-direction: column; vertical-align: middle; padding: 2px 6px; margin: 2px; border-left: 2px solid currentColor; border-right: 2px solid currentColor; border-radius: 6px; }
+.mat, .det { display: inline-flex; flex-direction: column; vertical-align: middle; padding: 2px 6px; margin: 2px; border-left: 2px solid currentColor; border-right: 2px solid currentColor; border-radius: 6px; max-width: 100%; overflow-x: auto; }
 .det { border-radius: 0; }
 .mr { display: flex; } .mr > span { min-width: 30px; text-align: center; padding: 1px 3px; }
-.sys { font-family: var(--serif); margin: 6px 0 0 6px; line-height: 1.7; }
+.sys { font-family: var(--serif); margin: 6px 0 0 6px; line-height: 1.7; max-width: 100%; overflow-x: auto; }
+.eq-fit { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 4px 2px; -webkit-overflow-scrolling: touch; }
 
 /* questão */
 .qhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -89,7 +92,7 @@ sup { font-size: .7em; line-height: 0; }
 .pts { display: inline-flex; gap: 3px; }
 .pts i { width: 14px; height: 14px; border: 1.5px solid var(--line); display: inline-block; }
 .pts i.on { background: var(--ink); }
-.prompt { font-size: 21px; font-family: var(--serif); margin: 8px 0 12px; line-height: 1.6; }
+.prompt { font-size: clamp(17px, 4.4vw, 21px); font-family: var(--serif); margin: 8px 0 12px; line-height: 1.65; max-width: 100%; overflow-x: auto; overflow-wrap: break-word; -webkit-overflow-scrolling: touch; }
 .answer { border-top: 1.5px dashed var(--ink3); padding-top: 12px; margin-top: 8px; }
 .alab { font-size: 13px; color: var(--ink2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
 .cell { font-family: var(--mono); font-size: 22px; padding: 6px 8px; min-width: 64px; width: 7ch; text-align: center; border: 2px solid var(--line); border-radius: 4px; outline: none;
@@ -147,12 +150,29 @@ textarea.ruled { width: 100%; border: 1.5px solid var(--line); border-radius: 4p
 .guide-act { margin-top: 8px; }
 .lvguide { margin: 6px 0 0; padding-left: 22px; } .lvguide li { margin: 4px 0; }
 .ftable { margin: 8px 0; }
-.frow { border-bottom: 1px dashed var(--ink2); padding: 7px 2px; }
-.frow .fx { font-family: var(--serif); font-size: 18px; line-height: 1.7; }
+.frow { border-bottom: 1px dashed var(--ink2); padding: 8px 2px; }
+.frow .fx { font-family: var(--serif); font-size: clamp(15px, 4vw, 18px); line-height: 1.75; overflow-x: auto; max-width: 100%; }
+.frow .f-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.frow .f-main { flex: 1; min-width: 0; }
 .farr { color: var(--ink2); margin: 0 4px; }
 .fu { font-size: 13.5px; color: var(--ink2); }
-.flash { border: 2px solid var(--line); border-radius: var(--r); padding: 18px 12px; text-align: center; background: var(--soft); margin: 10px 0; }
-.flash .fl { font-family: var(--serif); font-size: 24px; }
-.flash .fr2 { font-family: var(--serif); font-size: 24px; margin-top: 8px; font-weight: 700; }
+.flash { border: 2px solid var(--line); border-radius: var(--r); padding: 18px 12px; text-align: center; background: var(--soft); margin: 10px 0; overflow-x: auto; }
+.flash .fl { font-family: var(--serif); font-size: clamp(19px, 5vw, 24px); }
+.flash .fr2 { font-family: var(--serif); font-size: clamp(19px, 5vw, 24px); margin-top: 8px; font-weight: 700; }
 .flash .farr { display: block; margin: 6px 0; }
 .hidden { display: none; }
+
+/* didática 7 anos, mundo real, treino Inatel e Professor IA */
+.kid-box { border: 1.5px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin: 8px 0 12px; background: var(--soft); font-size: 15.5px; line-height: 1.55; }
+.real-box { border: 1.5px dashed var(--line); border-radius: var(--r); padding: 10px 12px; margin-top: 12px; background: var(--soft); font-size: 14.5px; line-height: 1.5; }
+.inatel-card { border: 1.5px solid var(--line); border-radius: var(--r); padding: 12px; margin: 10px 0; background: var(--card); }
+.inatel-card .fx { font-family: var(--serif); font-size: clamp(15px, 4vw, 18px); overflow-x: auto; padding: 4px 0; }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
+.ai-chips .btn.small { font-size: 12.5px; min-height: 30px; padding: 3px 8px; }
+.ai-log { border: 1.5px solid var(--line); border-radius: var(--r); background: var(--paper); padding: 10px; max-height: 44vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.ai-msg { padding: 8px 10px; border-radius: var(--r); font-size: 15px; line-height: 1.5; max-width: 92%; overflow-wrap: break-word; }
+.ai-msg.u { align-self: flex-end; background: var(--ink); color: var(--paper); }
+.ai-msg.b { align-self: flex-start; background: var(--card); border: 1.5px solid var(--line); }
+.ai-tag { font-size: 11px; color: var(--ink2); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 3px; }
+.ai-input-row { display: flex; gap: 6px; margin-top: 10px; align-items: center; }

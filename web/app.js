@@ -1,6 +1,7 @@
 // ===== Caderno do Engenheiro — interface =====
 'use strict';
 const KEY = 'cadernoEng.v1';
+const APP_VER = 'v1.3';
 const NEED = 8;            // acertos para concluir um nível
 const LEVELS = 5;
 const UNLOCK_AT = 2;       // nível do tópico anterior que libera o próximo
@@ -13,7 +14,7 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.name) return Object.assign(blank(), s); } catch (e) { /* vazio */ }
   return blank();
 }
-function blank() { return { name: '', theme: 'light', prog: {}, unlocked: {}, stats: { ok: 0, err: 0, help: 0 }, notes: { geral: '', q: [] }, memo: {}, last: null, created: Date.now() }; }
+function blank() { return { name: '', theme: 'light', prog: {}, unlocked: {}, stats: { ok: 0, err: 0, help: 0 }, notes: { geral: '', q: [] }, memo: {}, fdrill: {}, last: null, created: Date.now() }; }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
 const P = id => (S.prog[id] = S.prog[id] || { lv: 0, pts: 0, cur: 1, n: 0 });
 const tIndex = id => TOPICS.findIndex(t => t.id === id);
@@ -53,6 +54,8 @@ function viewHome() {
     <div class="progressbar"><i style="width:${pct}%"></i></div>
     <div style="margin-top:8px"><span class="stat">acertos <b>${S.stats.ok}</b></span><span class="stat">erros <b>${S.stats.err}</b></span><span class="stat">ajudas <b>${S.stats.help}</b></span></div>
     <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · nível ${S.last.lv}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
+    <button class="btn" id="inatelBtn">📋 Formulário Inatel (20×)</button>
+    <button class="btn" id="aiHomeBtn">🤖 Professor IA</button>
     <button class="btn ghost" id="how">Como funciona</button></div></div>`;
   for (const m of MODULES) {
     html += `<div class="mod-h">${m.title}</div>`;
@@ -65,6 +68,8 @@ function viewHome() {
   $('#app').innerHTML = html;
   document.querySelectorAll('.topic').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
   $('#cont').onclick = () => { if (S.last) { const i = tIndex(S.last.id); go(viewTopic, i); go(viewPractice, i, S.last.lv); } else go(viewTopic, 0); };
+  $('#inatelBtn').onclick = () => go(viewInatelHub);
+  $('#aiHomeBtn').onclick = () => openTutor();
   $('#how').onclick = () => openModal(`<h3>Como funciona</h3><ol class="small">
     <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
     <li>Concluindo o <b>nível ${UNLOCK_AT}</b> de um tópico, o próximo tópico é liberado.</li>
@@ -136,7 +141,7 @@ function viewPractice(i, L, mode) {
     ${q.graph && q.ans.t !== 'draw' ? '<div class="plotwrap"><canvas class="plot" id="gPlot" width="520" height="520"></canvas></div>' : ''}
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
     <div class="actions"><button class="btn primary" id="check">Conferir</button>${prova ? '' : '<button class="btn" id="help">Ajuda</button><button class="btn ghost" id="lesson">Lição</button>'}</div>
-    ${prova || !GUIA[t.id] ? '' : '<div class="actions guide-act"><button class="btn small" id="start">🧭 Por onde começar?</button><button class="btn small" id="form">📋 Formulário</button><button class="btn small ghost" id="memo">🧠 Decorar</button></div>'}
+    ${prova ? '' : `<div class="actions guide-act">${GUIA[t.id] ? '<button class="btn small" id="start">🧭 Por onde começar?</button><button class="btn small" id="form">📋 Formulário</button><button class="btn small ghost" id="memo">🧠 Decorar</button>' : ''}<button class="btn small" id="askAi">🤖 Professor IA</button></div>`}
     <div id="fb"></div><div id="helpbox"></div></div>
     <div class="sheet"><label class="lbl" for="qnote">Como cheguei nesta resposta (anotação da questão)</label>
     <textarea id="qnote" class="ruled" rows="4" placeholder="Escreva seu raciocínio, a fórmula usada, onde errou…">${esc(existing ? existing.note : '')}</textarea>
@@ -146,6 +151,7 @@ function viewPractice(i, L, mode) {
   renderAnswer(q.ans, q);
   $('#check').onclick = check;
   if (!prova && GUIA[t.id]) { $('#start').onclick = () => openStart(t, L); $('#form').onclick = () => openForm(t); $('#memo').onclick = () => openMemo(t); }
+  if (!prova && $('#askAi')) $('#askAi').onclick = () => openTutor();
   if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h3>${esc(t.title)}</h3><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
   const qn = $('#qnote'); let tmr; qn.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => saveQNote(qn.value), 400); };
   $('#scrBtn').onclick = toggleScratch;
@@ -174,7 +180,13 @@ function renderAnswer(a, q) {
   else if (a.t === 'draw') h = `<canvas class="plot" id="dPlot" width="520" height="520"></canvas>
     <div class="tools"><button class="btn small on" data-tool="line">／ Reta (2 toques)</button><button class="btn small" data-tool="pen">✎ Caneta (curva)</button><button class="btn small" id="undo">↶ Desfazer</button><button class="btn small" id="clr">Limpar</button></div>
     <div class="small muted">Reta: toque em dois pontos (encaixa na grade). Curva: arraste o dedo de uma ponta à outra.</div>`;
-  const keys = a.t === 'expr' ? keysExpr.map(k => k === 'x' && a.vars[0] !== 'x' ? a.vars[0] : k) : keysNum;
+  const extraKeys = [];
+  if (a.t === 'expr' && a.v) {
+    for (const [pat, key] of [[/\btg\(/, 'tg('], [/\bsec\(/, 'sec('], [/\bcossec\(/, 'cossec('], [/\bcotg\(/, 'cotg('], [/\barctg\(/, 'arctg('], [/\barcsen\(/, 'arcsen('], [/\barccos\(/, 'arccos('], [/\babs\(/, 'abs(']]) {
+      if (pat.test(a.v)) extraKeys.push(key);
+    }
+  }
+  const keys = a.t === 'expr' ? [...keysExpr.map(k => k === 'x' && a.vars[0] !== 'x' ? a.vars[0] : k), ...extraKeys] : keysNum;
   if (['num', 'frac', 'fields', 'expr', 'mat'].includes(a.t)) h += `<div class="keys">${keys.map(k => `<button data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k}</button>`).join('')}<button data-k="⌫">⌫</button></div>`;
   box.innerHTML = h;
   box.querySelectorAll('input.cell').forEach((el, k) => {
@@ -248,7 +260,8 @@ function check() {
     if (c.prova) { c.sess.ok++; }
     else if (counted) { const p = P(c.t.id); if (c.L === p.lv + 1) { p.pts++; const dots = document.querySelectorAll('.pts i'); if (dots[p.pts - 1]) dots[p.pts - 1].classList.add('on'); } }
     markNote(true); save();
-    fb.innerHTML = `<div class="feedback ok">${msg}</div>`;
+    const real = !c.prova && ((c.inatelRule && c.inatelRule.real) || (c.t && GUIA[c.t.id] && GUIA[c.t.id].real));
+    fb.innerHTML = `<div class="feedback ok">${msg}</div>${real ? `<div class="real-box"><b>🌍 No mundo real:</b> ${esc(real)}</div>` : ''}`;
     if (c.plot) { c.plot.answer = c.q.ans.f; c.plot.draw(); }
     $('#check').textContent = 'Próxima →';
     if (!c.prova && !$('#helpbox').innerHTML) $('#helpbox').innerHTML = `<button class="btn small ghost" id="seeSol">Ver resolução completa</button>`;
@@ -317,17 +330,20 @@ function guideSheet(t) {
     <p class="small muted">Use o formulário como consulta e os cartões para decorar. Em cada questão, o botão <b>Por onde começar?</b> mostra o roteiro do nível.</p>
     <div class="actions"><button class="btn" id="gForm">📋 Formulário e como usar</button><button class="btn ghost" id="gMemo">🧠 Decorar (${g.f.length} cartões)${best ? ` · melhor ${best}/${g.f.length}` : ''}</button></div>
     <div class="lbl" style="margin-top:12px">O que você aprende em cada nível</div>
-    <ol class="lvguide">${g.lv.map(([goal]) => `<li>${goal}</li>`).join('')}</ol></div>`;
+    <ol class="lvguide">${g.lv.map(([goal]) => `<li>${goal}</li>`).join('')}</ol>
+    ${g.real ? `<div class="real-box"><b>🌍 Onde isso é útil no mundo real:</b> ${esc(g.real)}</div>` : ''}</div>`;
 }
-function formRows(g) {
-  return `<div class="ftable">${g.f.map(([l, r, u]) => `<div class="frow"><div class="fx"><span class="fl">${l}</span> <span class="farr">→</span> <span class="fr2">${r}</span></div>${u ? `<div class="fu">${u}</div>` : ''}</div>`).join('')}</div>`;
+function formRows(g, showDrill = true) {
+  return `<div class="ftable">${g.f.map(([l, r, u], idx) => `<div class="frow"><div class="f-top"><div class="f-main"><div class="fx"><span class="fl">${l}</span> <span class="farr">→</span> <span class="fr2">${r}</span></div>${u ? `<div class="fu">${u}</div>` : ''}</div>${showDrill ? `<button class="btn small fdrill-btn" data-fidx="${idx}" title="Praticar 20 questões deste passo">20×</button>` : ''}</div></div>`).join('')}</div>`;
 }
 function openForm(t) {
   const g = GUIA[t.id];
-  openModal(`<h3>📋 Formulário · ${esc(t.title)}</h3>${formRows(g)}
+  openModal(`<h3>📋 Formulário · ${esc(t.title)}</h3><p class="small muted">Toque em <b>20×</b> em qualquer linha para treinar 20 questões só daquela regra.</p>${formRows(g, true)}
     <h4>Como usar o formulário</h4>${FORM_COMO}<p class="small"><b>Neste tópico:</b> ${g.how}</p>
+    ${g.real ? `<div class="real-box"><b>🌍 No mundo real:</b> ${esc(g.real)}</div>` : ''}
     <div class="actions"><button class="btn" id="fMemo">🧠 Treinar para decorar</button><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
   $('#fMemo').onclick = () => openMemo(t);
+  document.querySelectorAll('.fdrill-btn').forEach(b => b.onclick = () => { closeModal(); go(viewFormulaDrill, { kind: 'topic', t, rowIdx: +b.dataset.fidx }); });
 }
 function openStart(t, L) {
   const [goal, steps] = GUIA[t.id].lv[L - 1];
@@ -353,6 +369,118 @@ function openMemo(t) {
     $('#fShow').onclick = () => { $('#fBack').classList.remove('hidden'); $('#fBtns').innerHTML = '<button class="btn" id="fNo">Não lembrei</button><button class="btn primary" id="fYes">Lembrei</button>'; $('#fNo').onclick = () => { k++; card(); }; $('#fYes').onclick = () => { ok++; k++; card(); }; };
   };
   card();
+}
+
+// ---------- Formulário Inatel (M003) + Treino de 20 questões por regra ----------
+const DRILL_TOTAL = 20;
+function drillKey(opts) {
+  return opts.kind === 'inatel' ? `inatel:${opts.ruleId}` : `topic:${opts.t.id}:${opts.rowIdx}`;
+}
+function viewInatelHub(filterCat = 'Todas') {
+  S.fdrill = S.fdrill || {};
+  const totalQ = INATEL_FORM.length * DRILL_TOTAL;
+  const doneQ = INATEL_FORM.reduce((s, r) => s + Math.min(DRILL_TOTAL, S.fdrill[`inatel:${r.id}`] || 0), 0);
+  const pct = Math.round((doneQ / totalQ) * 100);
+  const cats = filterCat === 'Todas' ? ['Derivadas', 'Integrais'] : [filterCat];
+  let html = `<div class="sheet margin">
+    <div class="qhead"><button class="btn small ghost" id="inBack">←</button><h2 style="margin:0;flex:1">Formulário Inatel (M003)</h2></div>
+    <p class="small muted">Baseado no Formulário oficial de M003 do Inatel. Cada regra tem <b>20 questões</b> para você bater o olho e saber qual fórmula usar na hora.</p>
+    <div class="row small muted" style="margin-bottom:4px">Progresso do Formulário: ${doneQ} de ${totalQ} questões (${pct}%)</div>
+    <div class="progressbar"><i style="width:${pct}%"></i></div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn small ${filterCat === 'Todas' ? 'primary' : ''}" data-cat="Todas">Todas (${INATEL_FORM.length})</button>
+      <button class="btn small ${filterCat === 'Derivadas' ? 'primary' : ''}" data-cat="Derivadas">Derivadas (18)</button>
+      <button class="btn small ${filterCat === 'Integrais' ? 'primary' : ''}" data-cat="Integrais">Integrais (5)</button>
+    </div>
+  </div>`;
+  for (const cat of cats) {
+    html += `<div class="mod-h">${cat} · 20 questões por regra</div>`;
+    INATEL_FORM.filter(r => r.cat === cat).forEach(r => {
+      const done = Math.min(DRILL_TOTAL, S.fdrill[`inatel:${r.id}`] || 0);
+      html += `<div class="inatel-card">
+        <div class="row" style="justify-content:space-between"><b>${r.num}) ${esc(r.title)}</b><span class="small muted">${done}/${DRILL_TOTAL}</span></div>
+        <div class="fx">${r.f}</div>
+        <div class="small"><b>👀 Bater o olho:</b> ${esc(r.eye)}</div>
+        <div class="kid-box" style="margin:6px 0"><b>👶 Como para 7 anos:</b> ${esc(r.kid)}</div>
+        <div class="small muted"><b>🌍 Mundo real:</b> ${esc(r.real)}</div>
+        <div class="actions" style="margin-top:8px"><button class="btn primary small in-go" data-id="${r.id}">${done > 0 && done < DRILL_TOTAL ? `Continuar (${done}/${DRILL_TOTAL})` : done >= DRILL_TOTAL ? '✓ Revisar 20×' : 'Treinar 20 questões'}</button></div>
+      </div>`;
+    });
+  }
+  $('#app').innerHTML = html;
+  $('#inBack').onclick = home;
+  document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => viewInatelHub(b.dataset.cat));
+  document.querySelectorAll('.in-go').forEach(b => b.onclick = () => go(viewFormulaDrill, { kind: 'inatel', ruleId: b.dataset.id }));
+}
+
+function viewFormulaDrill(opts) {
+  S.fdrill = S.fdrill || {};
+  const dk = drillKey(opts);
+  const done = S.fdrill[dk] || 0;
+  const qIdx = opts.qIdx != null ? opts.qIdx : (done % DRILL_TOTAL);
+  const rule = opts.kind === 'inatel' ? inatelById(opts.ruleId) : null;
+  const title = rule ? `${rule.cat} · Regra ${rule.num}` : `${opts.t.title} · Fórmula ${opts.rowIdx + 1}`;
+  const seed = hashStr(`drill|${dk}|${qIdx}|${S.name}|${S.created}`);
+  const R = makeRng(seed);
+  const q = rule ? rule.gen(qIdx, R) : genTopicFormDrill(opts.t, opts.rowIdx, qIdx, R);
+  const [fl, fr, fu] = rule ? [rule.f, '', rule.eye] : GUIA[opts.t.id].f[opts.rowIdx];
+  const realText = rule ? rule.real : (GUIA[opts.t.id] && GUIA[opts.t.id].real) || '';
+
+  cur = {
+    i: opts.t ? tIndex(opts.t.id) : -1,
+    L: 1,
+    t: opts.t || { id: dk, title },
+    drillId: dk,
+    inatelRule: rule,
+    q, qid: `drill-${dk}-${qIdx}`,
+    tries: 0, helpLv: 0, prova: false, done: false
+  };
+
+  $('#app').innerHTML = `<div class="sheet margin">
+    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${esc(title)} · questão ${qIdx + 1}/${DRILL_TOTAL}</span></div>
+    <div class="progressbar" style="margin:6px 0"><i style="width:${Math.round(((qIdx + 1) / DRILL_TOTAL) * 100)}%"></i></div>
+    <div class="kid-box" style="margin:8px 0"><b>Fórmula deste passo:</b><div class="eq-fit">${fl}${fr ? ` → <b>${fr}</b>` : ''}</div>${fu ? `<div class="small muted">${esc(fu)}</div>` : ''}</div>
+    <div class="prompt">${q.html}</div>
+    <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
+    <div class="actions"><button class="btn primary" id="check">Conferir</button><button class="btn" id="help">Ajuda</button><button class="btn small" id="askAi">🤖 Professor IA</button></div>
+    <div id="fb"></div><div id="helpbox"></div>
+    ${realText ? `<div class="real-box"><b>🌍 Onde isso é útil no mundo real:</b> ${esc(realText)}</div>` : ''}
+  </div>`;
+
+  $('#bk').onclick = () => back();
+  renderAnswer(q.ans, q);
+  $('#help').onclick = help;
+  $('#askAi').onclick = () => openTutor();
+  $('#check').onclick = () => {
+    if (cur.done) {
+      const nextIdx = qIdx + 1;
+      if (nextIdx >= DRILL_TOTAL) {
+        S.fdrill[dk] = DRILL_TOTAL; save();
+        openModal(`<div class="big">20/20 concluído!</div><p style="text-align:center">Você completou as 20 questões de <b>${esc(title)}</b>!</p>${realText ? `<div class="real-box"><b>🌍 No mundo real:</b> ${esc(realText)}</div>` : ''}<div class="actions" style="justify-content:center"><button class="btn primary" id="dDone">Voltar</button><button class="btn" id="dAgain">Refazer as 20</button></div>`);
+        $('#dDone').onclick = () => { closeModal(); back(); };
+        $('#dAgain').onclick = () => { closeModal(); S.fdrill[dk] = 0; save(); stack.pop(); go(viewFormulaDrill, { ...opts, qIdx: 0 }); };
+        return;
+      }
+      stack.pop(); go(viewFormulaDrill, { ...opts, qIdx: nextIdx });
+      return;
+    }
+    const r = grade(); const fb = $('#fb');
+    if (!r.ok && r.msg && !r.near && /Preencha|Escreva|Escolha|Desenhe|Não entendi/.test(r.msg)) { fb.innerHTML = `<div class="feedback bad">${esc(r.msg)}</div>`; return; }
+    cur.tries++;
+    if (r.ok) {
+      cur.done = true; S.stats.ok++;
+      if ((S.fdrill[dk] || 0) < qIdx + 1) S.fdrill[dk] = qIdx + 1;
+      save();
+      fb.innerHTML = `<div class="feedback ok">✓ Certo! (${qIdx + 1}/${DRILL_TOTAL})</div>`;
+      $('#check').textContent = qIdx + 1 >= DRILL_TOTAL ? 'Concluir 20/20 →' : 'Próxima →';
+      if (!$('#helpbox').innerHTML) $('#helpbox').innerHTML = `<button class="btn small ghost" id="seeSol">Ver resolução completa</button>`;
+      const ss = $('#seeSol'); if (ss) ss.onclick = () => showSteps(false);
+    } else {
+      S.stats.err++; save();
+      const extra = cur.tries >= 2 ? ' Use a Ajuda ou o Professor IA!' : ' Tente de novo.';
+      fb.innerHTML = `<div class="feedback bad">✗ Ainda não. ${esc(r.msg || '')}${extra}</div>`;
+    }
+  };
 }
 
 // ---------- rascunho à mão ----------
@@ -472,10 +600,11 @@ function openModal(h) { $('#modalC').innerHTML = h; $('#modal').classList.remove
 function closeModal() { $('#modal').classList.add('hidden'); $('#modalC').innerHTML = ''; }
 window.closeModal = closeModal;
 function applyTheme() { document.body.classList.toggle('dark', S.theme === 'dark'); document.querySelector('meta[name=theme-color]').content = S.theme === 'dark' ? '#121212' : '#fbfbf7'; if (cur && cur.plot) cur.plot.draw(); }
-function updateTop() { $('#who').textContent = S.name ? `${S.name} · ${totalDone()} níveis concluídos` : 'Matemática para engenharia'; }
+function updateTop() { const av = $('#appVer'); if (av) av.textContent = APP_VER; $('#who').textContent = S.name ? `${S.name} · ${totalDone()} níveis concluídos` : 'Matemática para engenharia'; }
 
 // ---------- início ----------
 $('#btnHome').onclick = () => { if (S.name) home(); };
+$('#btnTutor').onclick = () => openTutor();
 $('#btnTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); if (stack.length) { const [fn, args] = stack[stack.length - 1]; if (fn !== viewPractice) fn(...args); } };
 $('#btnNotes').onclick = () => toggleNotes();
 $('#btnNotesClose').onclick = () => toggleNotes(false);

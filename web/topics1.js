@@ -26,7 +26,12 @@ const X = '×';
 
 // =================== MÓDULO 1 ===================
 topic({ id: 'int-soma', mod: 'm1', title: 'Somar e subtrair números negativos',
-  lesson: `<p>Pense na <b>reta numérica</b>: à direita do zero ficam os positivos, à esquerda os negativos.</p>
+  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
+  Imagine que você tem figurinhas ou moedinhas. <b>Número positivo (+)</b> é o que você <b>TEM</b> no bolso. <b>Número negativo (−)</b> é o que você está <b>DEVENDO</b>.<br>
+  • Se você tem 5 reais e ganha 3 → fica com <b>8</b> (+5 + 3 = 8).<br>
+  • Se você deve 7 reais e paga 3 → ainda deve <b>4</b> (−7 + 3 = −4).<br>
+  • Se você deve 4 reais e pega mais 2 emprestado → agora deve <b>6</b> (−4 − 2 = −6).</div>
+  <p>Pense na <b>reta numérica</b>: à direita do zero ficam os positivos, à esquerda os negativos.</p>
   <p><b>Somar</b> um positivo = andar para a direita. <b>Somar um negativo</b> = andar para a esquerda.</p>
   <p class="rule">Regra prática: sinais iguais → <b>some</b> e mantenha o sinal. Sinais diferentes → <b>subtraia</b> e fique com o sinal do maior (em módulo).</p>
   <p>Subtrair é somar o oposto: 5 − (−3) = 5 + 3 = 8.</p>
@@ -53,7 +58,11 @@ topic({ id: 'int-soma', mod: 'm1', title: 'Somar e subtrair números negativos',
   } });
 
 topic({ id: 'int-mult', mod: 'm1', title: 'Multiplicar e dividir com sinais',
-  lesson: `<p class="rule">Regra de sinais: <b>(+)·(+) = +</b>, <b>(−)·(−) = +</b>, <b>(+)·(−) = −</b>, <b>(−)·(+) = −</b>. Vale igual para a divisão.</p>
+  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
+  <b>Multiplicar</b> é só somar a mesma coisa várias vezes! Por exemplo, <b>3 × 4</b> é pegar 3 caixinhas com 4 balas cada: 4 + 4 + 4 = <b>12</b>.<br>
+  <b>Dividir</b> é repartir igualmente: 12 balas para 3 amigos = <b>4</b> balas para cada.<br>
+  E o sinal? É como uma regra simples: sinais <b>iguais</b> dão <b>+</b>, sinais <b>diferentes</b> dão <b>−</b>.</div>
+  <p class="rule">Regra de sinais: <b>(+)·(+) = +</b>, <b>(−)·(−) = +</b>, <b>(+)·(−) = −</b>, <b>(−)·(+) = −</b>. Vale igual para a divisão.</p>
   <p>Faça a conta com os números sem sinal e depois decida o sinal.</p>
   <p>Com vários fatores: <b>conte os negativos</b>. Quantidade par → resultado positivo; ímpar → negativo.</p>
   <p class="ex">Exemplo: (−6)·(−4)·(−1) → três negativos (ímpar) → 6·4·1 = 24 → <b>−24</b>.</p>`,
@@ -71,7 +80,9 @@ topic({ id: 'int-mult', mod: 'm1', title: 'Multiplicar e dividir com sinais',
   } });
 
 topic({ id: 'ordem', mod: 'm1', title: 'Expressões: ordem das operações',
-  lesson: `<p>Uma expressão é resolvida sempre na mesma ordem:</p>
+  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
+  Uma conta grande é como se vestir de manhã: você não coloca o tênis antes da meia! Existe uma fila certa: primeiro o que está preso nos <b>parênteses ( )</b>, depois <b>potências</b>, depois <b>multiplicar e dividir</b>, e só no final <b>somar e subtrair</b>.</div>
+  <p>Uma expressão é resolvida sempre na mesma ordem:</p>
   <ol><li><b>Parênteses</b> ( ), depois colchetes [ ] e chaves { } — de dentro para fora;</li><li><b>Potências e raízes</b>;</li><li><b>Multiplicação e divisão</b> (na ordem em que aparecem, da esquerda para a direita);</li><li><b>Soma e subtração</b> (da esquerda para a direita).</li></ol>
   <p class="ex">Exemplo: 2 + 3 × 4 = 2 + 12 = <b>14</b> (não 20!). Já (2 + 3) × 4 = 5 × 4 = 20.</p>
   <p>Dica de caderno: reescreva a expressão inteira a cada passo, resolvendo <b>uma</b> operação por vez.</p>`,
