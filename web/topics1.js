@@ -20,6 +20,7 @@ const A = {
   choice: (R, opts, correct) => { const idx = R.shuffle(opts.map((_, i) => i)); return { t: 'choice', o: idx.map(i => opts[i]), c: idx.indexOf(correct) }; },
   draw: (f, view, kind = 'curve', dom) => ({ t: 'draw', f, view, kind, dom }),
   mat: (v) => ({ t: 'mat', r: v.length, c: v[0].length, v }),
+  guided: (s, vars = ['x'], domain) => ({ t: 'guided', s, vars, domain }),
 };
 const V6 = { x0: -6, x1: 6, y0: -6, y1: 6 };
 const X = '×';

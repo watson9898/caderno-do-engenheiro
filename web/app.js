@@ -1,7 +1,7 @@
 // ===== Caderno do Engenheiro — interface =====
 'use strict';
 const KEY = 'cadernoEng.v1';
-const APP_VER = 'v1.5';
+const APP_VER = 'v1.6';
 const NEED = 8;            // acertos para concluir um nível
 const LEVELS = 5;
 const UNLOCK_AT = 2;       // nível do tópico anterior que libera o próximo
@@ -67,12 +67,14 @@ function viewHome() {
       const totF = CALC_FORM.length * DRILL_TOTAL;
       const doneF = CALC_FORM.reduce((s, r) => s + Math.min(DRILL_TOTAL, (S.fdrill && S.fdrill[`form:${r.id}`]) || 0), 0);
       html += `<button class="topic" id="formHubBtn"><span class="num">20×</span><span class="tt"><b>Prática do Formulário de Cálculo</b> (Derivadas 1–18 e Integrais · 20 cálculos por regra)</span><span class="small muted">${doneF}/${totF}</span></button>`;
+      html += `<button class="topic" id="visLabBtn"><span class="num">📈</span><span class="tt"><b>Laboratório Visual</b> (Reta Tangente e Área da Integral ao vivo)</span></button>`;
     }
   }
   $('#app').innerHTML = html;
   document.querySelectorAll('.topic[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
   $('#cont').onclick = () => { if (S.last) { const i = tIndex(S.last.id); go(viewTopic, i); go(viewPractice, i, S.last.lv); } else go(viewTopic, 0); };
   if ($('#formHubBtn')) $('#formHubBtn').onclick = () => go(viewFormHub);
+  if ($('#visLabBtn')) $('#visLabBtn').onclick = () => go(viewVisualLab, 'der');
   $('#aiHomeBtn').onclick = () => openTutor();
   $('#how').onclick = () => openModal(`<h3>Como funciona</h3><ol class="small">
     <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
@@ -111,9 +113,10 @@ function viewTopic(i, readOnly) {
     ${guideSheet(t)}
     <div class="sheet"><h3>Praticar</h3><p class="small muted">Escolha o nível (cada um pede ${NEED} acertos). ${p.lv >= LEVELS ? 'Tópico completo — pode treinar à vontade!' : ''}</p>
     <div class="levels">${lv}</div>
-    <div class="actions"><button class="btn ghost" id="exemplo">Ver um exemplo resolvido</button><button class="btn ghost" id="voltar">← Sumário</button></div></div>`;
+    <div class="actions"><button class="btn ghost" id="exemplo">Ver um exemplo resolvido</button>${t.mod === 'm5' ? '<button class="btn ghost" id="visTopic">📈 Laboratório visual</button>' : ''}<button class="btn ghost" id="voltar">← Sumário</button></div></div>`;
   document.querySelectorAll('.levels .btn').forEach(b => b.onclick = () => go(viewPractice, i, +b.dataset.l));
   $('#voltar').onclick = home;
+  if ($('#visTopic')) $('#visTopic').onclick = () => go(viewVisualLab, t.id.startsWith('int-') || t.id === 'area' ? 'int' : 'der');
   if ($('#gForm')) { $('#gForm').onclick = () => openForm(t); $('#gMemo').onclick = () => openMemo(t); }
   document.querySelectorAll('.g-fdrill').forEach(b => b.onclick = () => go(viewFormulaDrill, { kind: 'topic', t, rowIdx: +b.dataset.fidx }));
   $('#exemplo').onclick = () => {
@@ -150,7 +153,7 @@ function viewPractice(i, L, mode) {
     <div id="fb"></div><div id="helpbox"></div></div>
     <div class="sheet"><label class="lbl" for="qnote">Como cheguei nesta resposta (anotação da questão)</label>
     <textarea id="qnote" class="ruled" rows="4" placeholder="Escreva seu raciocínio, a fórmula usada, onde errou…">${esc(existing ? existing.note : '')}</textarea>
-    <div class="actions"><button class="btn small ghost" id="scrBtn">✍ Rascunho à mão</button></div><div id="scr"></div></div>`;
+    <div class="actions"><button class="btn small ghost" id="scrBtn">✍ Rascunho à mão</button>${!prova && ['num', 'frac', 'expr', 'guided'].includes(q.ans.t) ? '<button class="btn small ghost" id="stepBtn">≡ Conferir passo</button>' : ''}</div><div id="stepBox"></div><div id="scr"></div></div>`;
   $('#bk').onclick = () => back();
   if (q.graph && q.ans.t !== 'draw') { const pl = new Plot($('#gPlot'), q.graph.view, false); q.graph.fns.forEach(f => pl.fns.push(f)); pl.draw(); }
   renderAnswer(q.ans, q);
@@ -160,6 +163,7 @@ function viewPractice(i, L, mode) {
   if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h3>${esc(t.title)}</h3><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
   const qn = $('#qnote'); let tmr; qn.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => saveQNote(qn.value), 400); };
   $('#scrBtn').onclick = toggleScratch;
+  if ($('#stepBtn')) $('#stepBtn').onclick = toggleStepCheck;
 }
 
 function saveQNote(text) {
@@ -175,21 +179,20 @@ function cellInput(cls = '', ph = '') { return `<input class="cell ${cls}" autoc
 function buildKeysHtml(a, cellCount) {
   const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   let syms = [];
-  if (a.t === 'expr') {
+  if (a.t === 'expr' || a.t === 'guided') {
     const vars = (a.vars && a.vars.length ? a.vars : ['x']);
-    syms = [...vars, '+', '−', '·', '/', '^', '²', '(', ')', '√(', 'π', 'e^(', 'sen(', 'cos(', 'ln('];
-    if (a.v) {
-      for (const [pat, key] of [
-        [/\btg\(/i, 'tg('], [/\bsec\(/i, 'sec('], [/\bcossec\(/i, 'cossec('], [/\bcotg\(/i, 'cotg('],
-        [/\barctg\(/i, 'arctg('], [/\barcsen\(/i, 'arcsen('], [/\barccos\(/i, 'arccos('], [/\babs\(/i, 'abs(']
-      ]) {
-        if (pat.test(a.v) && !syms.includes(key)) syms.push(key);
-      }
+    syms = [...vars, '+', '−', '·', '/', 'a/b', '^', '²', '(', ')', '√(', 'π', 'e^(', 'sen(', 'cos(', 'ln('];
+    const allSrc = a.t === 'guided' ? a.s.map(x => x.v).join(' ') : (a.v || '');
+    for (const [pat, key] of [
+      [/\btg\(/i, 'tg('], [/\bsec\(/i, 'sec('], [/\bcossec\(/i, 'cossec('], [/\bcotg\(/i, 'cotg('],
+      [/\barctg\(/i, 'arctg('], [/\barcsen\(/i, 'arcsen('], [/\barccos\(/i, 'arccos('], [/\babs\(/i, 'abs(']
+    ]) {
+      if (pat.test(allSrc) && !syms.includes(key)) syms.push(key);
     }
   } else {
     syms = ['−', '+', '/', ',', '√(', 'π', 'e', '(', ')', '^'];
   }
-  const btn = k => `<button type="button" data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k}</button>`;
+  const btn = k => `<button type="button" data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k === 'a/b' ? 'ᵃ⁄ᵦ' : k}</button>`;
   const nextBtn = cellCount > 1 ? '<button type="button" class="k-wide" data-k="⇥" title="Próximo campo">⇥ Próx</button>' : '';
   return `<div class="keys keys-num">${digits.map(btn).join('')}<button type="button" class="k-del" data-k="⌫" title="Apagar">⌫</button>${nextBtn}</div>`
     + `<div class="keys keys-sym">${syms.map(btn).join('')}</div>`;
@@ -200,18 +203,22 @@ function renderAnswer(a, q) {
   if (a.t === 'num') h = `<span class="field">${a.lab || 'R ='} ${cellInput()}</span>`;
   else if (a.t === 'frac') { cellCount = 2; h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num')}<span class="bar"></span>${cellInput('', 'den')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`; }
   else if (a.t === 'fields') { cellCount = a.f.length; h = a.f.map(f => `<span class="field">${f.lab} ${cellInput()}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : ''); }
-  else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`)}<div class="preview" id="pv"></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
+  else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`)}<div class="math-live" id="pv"><span class="small muted">Prévia visual da equação</span></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
+  else if (a.t === 'guided') {
+    cellCount = a.s.length;
+    h = `<div class="guided-list">${a.s.map((st, idx) => `<div class="guided-row"><span class="glab">${st.lab}</span>${cellInput('', 'expressão ou número')}</div>`).join('')}</div><div class="math-live" id="pv"><span class="small muted">Prévia visual do campo atual</span></div>`;
+  }
   else if (a.t === 'mat') { cellCount = a.r * a.c; h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, () => cellInput()).join('')}</div>`; }
   else if (a.t === 'choice') h = `<div class="choices">${a.o.map((o, k) => `<button class="choice" data-k="${k}">${o}</button>`).join('')}</div>`;
   else if (a.t === 'draw') h = `<canvas class="plot" id="dPlot" width="520" height="520"></canvas>
     <div class="tools"><button class="btn small on" data-tool="line">／ Reta (2 toques)</button><button class="btn small" data-tool="pen">✎ Caneta (curva)</button><button class="btn small" id="undo">↶ Desfazer</button><button class="btn small" id="clr">Limpar</button></div>
     <div class="small muted">Reta: toque em dois pontos (encaixa na grade). Curva: arraste o dedo de uma ponta à outra.</div>`;
-  if (['num', 'frac', 'fields', 'expr', 'mat'].includes(a.t)) h += buildKeysHtml(a, cellCount);
+  if (['num', 'frac', 'fields', 'expr', 'guided', 'mat'].includes(a.t)) h += buildKeysHtml(a, cellCount);
   box.innerHTML = h;
   box.querySelectorAll('input.cell').forEach((el, k) => {
-    el.onfocus = () => (lastInput = el);
+    el.onfocus = () => { lastInput = el; if (a.t === 'guided' && $('#pv')) $('#pv').innerHTML = prettyExpr(el.value) || '<span class="small muted">Prévia visual do campo atual</span>'; };
     el.onkeydown = e => { if (e.key === 'Enter') { const all = [...box.querySelectorAll('input.cell')]; if (k < all.length - 1) all[k + 1].focus(); else check(); } };
-    if (a.t === 'expr') el.oninput = () => { $('#pv').innerHTML = prettyExpr(el.value); };
+    if (a.t === 'expr' || a.t === 'guided') el.oninput = () => { $('#pv').innerHTML = prettyExpr(el.value) || '<span class="small muted">Prévia visual da equação</span>'; };
   });
   const first = box.querySelector('input.cell'); lastInput = first;
   box.querySelectorAll('.keys button').forEach(b => b.onclick = e => { e.preventDefault(); insertKey(b.dataset.k); });
@@ -235,6 +242,13 @@ function insertKey(k) {
     if (next) { lastInput = next; next.focus(); }
     return;
   }
+  if (k === 'a/b') {
+    const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, s) + '()/()' + el.value.slice(e2);
+    el.setSelectionRange(s + 1, s + 1);
+    el.dispatchEvent(new Event('input')); el.focus();
+    return;
+  }
   if (k === '⌫') { const s = el.selectionStart, e2 = el.selectionEnd; if (s === e2 && s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(e2); el.setSelectionRange(s - 1, s - 1); } else { el.value = el.value.slice(0, s) + el.value.slice(e2); el.setSelectionRange(s, s); } }
   else { const ins = k === '−' ? '-' : k === '·' ? '*' : k; const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length; el.value = el.value.slice(0, s) + ins + el.value.slice(e2); el.setSelectionRange(s + ins.length, s + ins.length); }
   el.dispatchEvent(new Event('input')); el.focus();
@@ -243,8 +257,13 @@ function prettyExpr(s) {
   if (!s.trim()) return '';
   let h = esc(s).replace(/\*/g, '·').replace(/sqrt|raiz/g, '√').replace(/pi/g, 'π').replace(/-/g, '−').replace(/sin/g, 'sen');
   h = h.replace(/\^\(([^()]*)\)/g, '<sup>$1</sup>').replace(/\^(−?[0-9a-zπ.,/]+)/g, '<sup>$1</sup>');
-  let ok = true; try { compile(s); } catch (e) { ok = false; }
-  return `${h} ${ok ? '' : '<span class="small">(incompleta)</span>'}`;
+  h = h.replace(/√\(([^()]+)\)/g, '√<span class="ov">$1</span>');
+  h = h.replace(/\(([^()]+)\)\/\(([^()]+)\)/g, '<span class="fr"><span class="fn">$1</span><span class="fd">$2</span></span>');
+  h = h.replace(/([0-9a-zA-Zπ√]+)<sup>([^<]+)<\/sup>\/([0-9a-zA-Zπ]+)/g, '<span class="fr"><span class="fn">$1<sup>$2</sup></span><span class="fd">$3</span></span>');
+  h = h.replace(/(?<![<>])([0-9a-zA-Zπ]+)\/([0-9a-zA-Zπ]+)/g, '<span class="fr"><span class="fn">$1</span><span class="fd">$2</span></span>');
+  let ok = true, errMsg = '';
+  try { compile(s); } catch (e) { ok = false; errMsg = e.message || 'incompleta'; }
+  return `${h}<span class="math-st">${ok ? '✓ válida' : `(${esc(errMsg)})`}</span>`;
 }
 
 // ---------- correção ----------
@@ -269,6 +288,15 @@ function grade() {
     return { ok: true };
   }
   if (a.t === 'expr') return checkExpr(v[0], a.v, a.vars, a.anti, a.domain);
+  if (a.t === 'guided') {
+    if (v.some(x => !x)) return { ok: false, msg: 'Preencha todos os passos da fórmula.' };
+    for (let k = 0; k < a.s.length; k++) {
+      const st = a.s[k];
+      const res = checkExpr(v[k], st.v, st.vars || a.vars || ['x'], false, st.domain || a.domain);
+      if (!res.ok) return { ok: false, msg: `Confira: ${stripTags(st.lab)}${res.msg ? ' (' + res.msg + ')' : ''}` };
+    }
+    return { ok: true };
+  }
   if (a.t === 'mat') { if (v.some(x => !x)) return { ok: false, msg: 'Preencha todas as posições.' }; try { const f = a.v.flat(); return { ok: v.every((x, k) => close(evalNum(x), f[k], x)) }; } catch (e) { return { ok: false, msg: 'Não entendi: ' + e.message }; } }
   if (a.t === 'choice') return cur.choice == null ? { ok: false, msg: 'Escolha uma opção.' } : { ok: cur.choice === a.c };
   if (a.t === 'draw') return checkDrawing(cur.plot.strokes, a.f, a.view, a.dom);
@@ -511,6 +539,56 @@ function viewFormulaDrill(opts) {
       fb.innerHTML = `<div class="feedback bad">✗ Ainda não. ${esc(r.msg || '')}${extra}</div>`;
     }
   };
+}
+
+// ---------- conferidor linha por linha (passos intermediários) ----------
+function toggleStepCheck() {
+  const box = $('#stepBox'); if (!box) return;
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="step-panel">
+    <div class="small"><b>Conferir passo intermediário</b> — digite uma linha do seu desenvolvimento (ex.: <code>3x = 9</code> ou uma expressão intermediária) para conferir antes da resposta final.</div>
+    <div class="step-row"><input id="stepIn" class="search" style="margin:0;flex:1" placeholder="Digite seu passo aqui…"><button class="btn small primary" id="stepGo">Conferir linha</button></div>
+    <div id="stepLog"></div>
+  </div>`;
+  $('#stepGo').onclick = runStepCheck;
+  $('#stepIn').onkeydown = e => { if (e.key === 'Enter') runStepCheck(); };
+  $('#stepIn').focus();
+}
+function runStepCheck() {
+  const inp = $('#stepIn'), log = $('#stepLog');
+  if (!inp || !cur) return;
+  const line = inp.value.trim(); if (!line) return;
+  const a = cur.q.ans;
+  let ok = false, note = '';
+  try {
+    if (line.includes('=') && (a.t === 'num' || a.t === 'frac')) {
+      const [L, R] = line.split('=');
+      const val = a.t === 'frac' ? a.n / a.d : a.v;
+      const lv = compile(L)({ x: val, y: val, t: val, s: val });
+      const rv = compile(R)({ x: val, y: val, t: val, s: val });
+      ok = isFinite(lv) && isFinite(rv) && Math.abs(lv - rv) <= 1e-4 * (1 + Math.abs(rv));
+      note = ok ? '✓ Igualdade válida! Continue isolando a variável.' : '✗ Este passo alterou a igualdade (confira sinais ou a operação dos dois lados).';
+    } else if (a.t === 'expr') {
+      const r = checkExpr(line, a.v, a.vars, a.anti, a.domain);
+      ok = r.ok;
+      note = ok ? '✓ Expressão equivalente à resposta final!' : '✗ Ainda não equivale à expressão correta — revise a regra aplicada.';
+    } else if (a.t === 'guided') {
+      const last = a.s[a.s.length - 1];
+      const r = checkExpr(line, last.v, a.vars, false, a.domain);
+      ok = r.ok;
+      note = ok ? '✓ Equivale à resposta final da fórmula!' : '✗ Ainda não equivale à derivada/expressão final.';
+    } else if (a.t === 'num' || a.t === 'frac') {
+      const target = a.t === 'frac' ? a.n / a.d : a.v;
+      const got = evalNum(line);
+      ok = close(got, target, line);
+      note = ok ? '✓ Valor equivalente à resposta final!' : '✗ O valor desta linha não bate com o resultado esperado.';
+    }
+  } catch (e) {
+    note = 'Não entendi a expressão: ' + e.message;
+  }
+  log.innerHTML = `<div class="step-item"><div>${prettyExpr(line) || esc(line)}</div><div class="small ${ok ? '' : 'muted'}">${esc(note)}</div></div>` + log.innerHTML;
+  inp.value = '';
+  inp.focus();
 }
 
 // ---------- rascunho à mão ----------

@@ -24,6 +24,20 @@ const CALC_FORM = [
           steps: [`Coeficiente: ${fmtN(c)}·${n} = ${fmtN(c * n)}`, `Expoente: ${n} − 1 = ${n - 1}`, `y' = <b>${fmtN(c * n)}x${n - 1 === 1 ? '' : `<sup>${n - 1}</sup>`}</b>`]
         };
       }
+      if (q < 9) {
+        const a = R.i(2, 5), b = R.nz(-5, 5), n = R.i(2, 4);
+        const fExpr = `${a}*x${b >= 0 ? '+' + b : b}`;
+        return {
+          html: `Substituição guiada — <b>y = (${linH(a, b)})<sup>${n}</sup></b>. Preencha cada parte e monte a derivada:`,
+          ans: A.guided([
+            { lab: 'f(x) =', v: fExpr },
+            { lab: "f'(x) =", v: String(a) },
+            { lab: "y'(x) =", v: `${n * a}*(${fExpr})^(${n - 1})` }
+          ]),
+          hint: `Identifique o que está dentro dos parênteses como f(x), derive para achar f'(x) e aplique n·[f(x)]ⁿ⁻¹·f'(x).`,
+          steps: [`f(x) = ${linH(a, b)}`, `f'(x) = ${a}`, `y'(x) = ${n}·(${linH(a, b)})<sup>${n - 1}</sup>·${a} = <b>${n * a}(${linH(a, b)})<sup>${n - 1}</sup></b>`]
+        };
+      }
       if (q < 15) {
         const a = R.i(2, 5), b = R.nz(-6, 6), n = R.i(2, 5);
         return {
@@ -51,6 +65,20 @@ const CALC_FORM = [
     eye: 'Duas funções de x multiplicando uma pela outra.',
     real: 'Calcula a variação da potência elétrica p(t) = v(t)·i(t) quando tensão e corrente variam juntas.',
     gen(q, R) {
+      if (q < 4) {
+        const a = R.i(1, 5), b = R.nz(-5, 5), c = R.i(1, 4), d = R.nz(-5, 5);
+        const ans = `${a}*(${c}*x${d >= 0 ? '+' + d : d})+(${a}*x${b >= 0 ? '+' + b : b})*${c}`;
+        return {
+          html: `Substituição guiada (Produto) — <b>y = (${linH(a, b)})·(${linH(c, d)})</b>.<br>Monte o quadrinho de derivadas e aplique <b>f'·g + f·g'</b>:`,
+          ans: A.guided([
+            { lab: "f'(x) =", v: String(a) },
+            { lab: "g'(x) =", v: String(c) },
+            { lab: "y'(x) =", v: ans }
+          ]),
+          hint: `f(x) = ${linH(a, b)} ⇒ f'(x) = ${a}; g(x) = ${linH(c, d)} ⇒ g'(x) = ${c}. Depois encaixe em f'·g + f·g'.`,
+          steps: [`f'(x) = ${a}`, `g'(x) = ${c}`, `y'(x) = ${a}(${linH(c, d)}) + (${linH(a, b)})·${c} = <b>${linH(2 * a * c, a * d + b * c)}</b>`]
+        };
+      }
       if (q < 10) {
         const a = R.i(1, 5), b = R.nz(-5, 5), c = R.i(1, 4), d = R.nz(-5, 5);
         const ans = `${a}*(${c}*x${d >= 0 ? '+' + d : d})+(${a}*x${b >= 0 ? '+' + b : b})*${c}`;
@@ -91,6 +119,19 @@ const CALC_FORM = [
       let b = R.nz(-5, 5);
       if (a * d - b * c === 0) b += (b > 0 ? -1 : 1) || 1;
       const numVal = a * d - b * c;
+      if (q < 4) {
+        const ans = `(${a}*(${c}*x${d >= 0 ? '+' + d : d})-(${a}*x${b >= 0 ? '+' + b : b})*${c})/((${c}*x${d >= 0 ? '+' + d : d})^2)`;
+        return {
+          html: `Substituição guiada (Quociente) — <b>y = ${frac(linH(a, b), linH(c, d))}</b>.<br>Encontre f', g' e monte <b>(f'·g − f·g') / g²</b>:`,
+          ans: A.guided([
+            { lab: "f'(x) =", v: String(a) },
+            { lab: "g'(x) =", v: String(c) },
+            { lab: "y'(x) =", v: ans }
+          ], ['x'], [5, 6, 7]),
+          hint: `f = ${linH(a, b)} (f' = ${a}), g = ${linH(c, d)} (g' = ${c}).`,
+          steps: [`f'(x) = ${a}, g'(x) = ${c}`, `y'(x) = <b>${frac(fmtN(numVal), `(${linH(c, d)})²`)}</b>`]
+        };
+      }
       if (q < 15) {
         const ans = `(${a}*(${c}*x${d >= 0 ? '+' + d : d})-(${a}*x${b >= 0 ? '+' + b : b})*${c})/((${c}*x${d >= 0 ? '+' + d : d})^2)`;
         return {
@@ -153,6 +194,19 @@ const CALC_FORM = [
     eye: 'Função ln(...) ou logₐ(...) contendo uma expressão de x.',
     real: 'Usada na escala de decibéis (dB) em áudio e telecomunicações para medir ganho de sinal.',
     gen(q, R) {
+      if (q < 3) {
+        const a = R.i(2, 6), b = R.i(1, 7);
+        return {
+          html: `Substituição guiada (Logaritmo) — <b>y = ln(${a}x + ${b})</b>. Preencha f(x), f'(x) e monte <b>f'(x)/f(x)</b>:`,
+          ans: A.guided([
+            { lab: 'f(x) =', v: `${a}*x+${b}` },
+            { lab: "f'(x) =", v: String(a) },
+            { lab: "y'(x) =", v: `${a}/(${a}*x+${b})` }
+          ], ['x'], [1, 2, 3]),
+          hint: `O que está dentro de ln(...) é f(x) = ${a}x + ${b}.`,
+          steps: [`f(x) = ${a}x + ${b}`, `f'(x) = ${a}`, `y'(x) = <b>${frac(a, `${a}x + ${b}`)}</b>`]
+        };
+      }
       if (q < 10) {
         const a = R.i(2, 6), b = R.i(1, 7);
         return {
@@ -189,6 +243,18 @@ const CALC_FORM = [
     real: 'Descreve ondas de som, corrente alternada (60 Hz) e vibração de máquinas.',
     gen(q, R) {
       const a = R.i(2, 7), c = q < 6 ? 1 : R.i(1, 5);
+      if (q < 2) {
+        return {
+          html: `Substituição guiada — <b>y = sen(${a}x)</b>. Preencha f(x), f'(x) e monte <b>cos[f(x)]·f'(x)</b>:`,
+          ans: A.guided([
+            { lab: 'f(x) =', v: `${a}*x` },
+            { lab: "f'(x) =", v: String(a) },
+            { lab: "y'(x) =", v: `${a}*cos(${a}*x)` }
+          ]),
+          hint: `O que está dentro do seno é f(x) = ${a}x.`,
+          steps: [`f(x) = ${a}x`, `f'(x) = ${a}`, `y'(x) = <b>${a}cos(${a}x)</b>`]
+        };
+      }
       if (q < 15) {
         return {
           html: `Derive: <b>y = ${c === 1 ? '' : c}sen(${a}x)</b>`,
@@ -358,6 +424,18 @@ const CALC_FORM = [
     real: 'Calcula a resposta em fase de filtros eletrônicos e sistemas de controle.',
     gen(q, R) {
       const a = R.i(2, 6);
+      if (q < 2) {
+        return {
+          html: `Substituição guiada — <b>y = arctg(${a}x)</b>. Preencha f(x), f'(x) e aplique <b>f'(x)/(1 + [f(x)]²)</b>:`,
+          ans: A.guided([
+            { lab: 'f(x) =', v: `${a}*x` },
+            { lab: "f'(x) =", v: String(a) },
+            { lab: "y'(x) =", v: `${a}/(1+(${a}*x)^2)` }
+          ], ['x'], [0.5, 1, 1.5]),
+          hint: `Dentro do arctg está f(x) = ${a}x.`,
+          steps: [`f(x) = ${a}x`, `f'(x) = ${a}`, `y'(x) = <b>${frac(a, `1 + ${a * a}x²`)}</b>`]
+        };
+      }
       if (q < 15) {
         return {
           html: `Derive: <b>y = arctg(${a}x)</b>`,
@@ -383,6 +461,18 @@ const CALC_FORM = [
     real: 'Usada em cálculos de ângulos complementares em navegação e topografia.',
     gen(q, R) {
       const a = R.i(2, 6);
+      if (q < 2) {
+        return {
+          html: `Substituição guiada — <b>y = arccotg(${a}x)</b>. Preencha f(x), f'(x) e aplique <b>−f'(x)/(1 + [f(x)]²)</b>:`,
+          ans: A.guided([
+            { lab: 'f(x) =', v: `${a}*x` },
+            { lab: "f'(x) =", v: String(a) },
+            { lab: "y'(x) =", v: `-${a}/(1+(${a}*x)^2)` }
+          ], ['x'], [0.5, 1, 1.5]),
+          hint: `Dentro do arccotg está f(x) = ${a}x. Lembre do sinal negativo em cima!`,
+          steps: [`f(x) = ${a}x`, `f'(x) = ${a}`, `y'(x) = <b>${frac(`−${a}`, `1 + ${a * a}x²`)}</b>`]
+        };
+      }
       if (q < 15) {
         return {
           html: `Derive: <b>y = arccotg(${a}x)</b>`,

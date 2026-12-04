@@ -179,3 +179,16 @@ textarea.ruled { width: 100%; border: 1.5px solid var(--line); border-radius: 4p
 .ai-msg.b { align-self: flex-start; background: var(--card); border: 1.5px solid var(--line); }
 .ai-tag { font-size: 11px; color: var(--ink2); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 3px; }
 .ai-input-row { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+
+/* editor visual de equações, substituição guiada, passo a passo e lab visual */
+.math-live { margin-top: 6px; padding: 8px 10px; border: 1.5px dashed var(--ink2); border-radius: var(--r); background: var(--soft); font-family: var(--serif); font-size: clamp(18px, 4.5vw, 22px); min-height: 42px; overflow-x: auto; line-height: 1.7; }
+.math-st { font-family: system-ui, sans-serif; font-size: 12px; color: var(--ink2); margin-left: 8px; }
+.guided-list { display: flex; flex-direction: column; gap: 8px; }
+.guided-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.guided-row .glab { font-family: var(--serif); font-weight: 700; min-width: 68px; font-size: 18px; }
+.guided-row .cell { flex: 1; min-width: 140px; text-align: left; }
+.step-panel { margin-top: 10px; border: 1.5px solid var(--line); border-radius: var(--r); padding: 10px; background: var(--soft); }
+.step-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.step-item { font-family: var(--serif); font-size: 16px; padding: 4px 0; border-bottom: 1px dashed var(--grid2); }
+.vis-ctrl { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.vis-ctrl input[type=range] { width: 100%; accent-color: var(--ink); }
