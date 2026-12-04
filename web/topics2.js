@@ -121,7 +121,7 @@ const EX = sup('e', 'x');
 const byId = id => TOPICS.find(t => t.id === id);
 
 topic({ id: 'der-ideia', mod: 'm5', title: 'Derivada: a ideia (inclinação e taxa de variação)',
-  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
+  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
   <b>Derivada</b> é só um nome chique para: <b>"o quanto alguma coisa está mudando agora?"</b>.<br>
   • Se uma rampa é bem empinada, ela tem derivada <b>grande</b>.<br>
   • Se o chão é reto e plano (constante), não sobe nem desce: a derivada é <b>0</b>!<br>
@@ -146,7 +146,7 @@ topic({ id: 'der-ideia', mod: 'm5', title: 'Derivada: a ideia (inclinação e ta
   } });
 
 topic({ id: 'der-basicas', mod: 'm5', title: 'Derivadas básicas: constante, x e xⁿ (para decorar)',
-  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
+  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
   Para derivar <b>xⁿ</b> (tipo x³), pense numa escadinha:<br>
   1) O número lá de cima (3) <b>desce</b> para a frente multiplicando.<br>
   2) Lá em cima, você <b>tira 1</b> dele (3 − 1 = 2).<br>
@@ -314,7 +314,7 @@ topic({ id: 'maxmin', mod: 'm5', title: 'Máximos, mínimos e otimização',
   } });
 
 topic({ id: 'int-ideia', mod: 'm5', title: 'Integral: a ideia (desfazer a derivada)',
-  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
+  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
   Se a derivada é <b>descer</b> a escada (tirar 1 do expoente), a <b>integral</b> é <b>subir</b> de volta!<br>
   Em vez de tirar 1, você <b>soma 1</b> no expoente e <b>divide</b> por esse número novo.<br>
   Ex.: x² → soma 1 no 2 (vira 3) e divide por 3 → <b>x³/3</b>.</div>

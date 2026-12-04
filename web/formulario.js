@@ -1,13 +1,13 @@
-// ===== Formulário Inatel (M003) + 20 questões por passo/regra =====
+// ===== Formulário de Cálculo + 20 questões por passo/regra =====
 'use strict';
 
-// Cada item representa 1 linha/regra do Formulário de M003 (Inatel) com:
-// - f: fórmula oficial Inatel
+// Cada item representa 1 linha/regra do Formulário de Cálculo com:
+// - f: fórmula
 // - eye: como bater o olho e reconhecer qual regra usar
-// - kid: explicação bem simples (como para uma criança de 7 anos)
+// - kid: explicação bem simples passo a passo
 // - real: onde isso é útil no mundo real (inspiração)
 // - gen(qIdx, R): gera 20 questões progressivas (qIdx = 0..19)
-const INATEL_FORM = [
+const CALC_FORM = [
   // ================= DERIVADAS (1 a 18) =================
   {
     id: 'd1', cat: 'Derivadas', num: 1,
@@ -20,7 +20,7 @@ const INATEL_FORM = [
       if (q < 3) {
         const n = R.i(2, 6), a = R.i(2, 5);
         return {
-          html: `Bata o olho na função <b>y = (${a}x + 1)<sup>${n}</sup></b>. Qual regra do Formulário Inatel usar?`,
+          html: `Bata o olho na função <b>y = (${a}x + 1)<sup>${n}</sup></b>. Qual regra do Formulário usar?`,
           ans: A.choice(R, ['Regra 1 · Potência [f(x)]ⁿ', 'Regra 2 · Produto f(x)·g(x)', 'Regra 4 · Exponencial a^{f(x)}', 'Regra 6 · Seno'], 0),
           hint: 'Olhe o que envolve tudo: há um parêntese elevado a um número fixo n.',
           steps: [`A base (${a}x + 1) tem x e o expoente ${n} é um número fixo.`, 'Portanto, o formato é [f(x)]ⁿ → <b>Regra 1</b>.']
@@ -56,7 +56,7 @@ const INATEL_FORM = [
       if (q < 3) {
         const a = R.i(2, 5);
         return {
-          html: `Bata o olho: <b>y = x<sup>${a}</sup>·sen(x)</b>. Qual regra do Formulário Inatel aplicar?`,
+          html: `Bata o olho: <b>y = x<sup>${a}</sup>·sen(x)</b>. Qual regra do Formulário aplicar?`,
           ans: A.choice(R, ['Regra 2 · Produto f(x)·g(x)', 'Regra 1 · Potência [f(x)]ⁿ', 'Regra 3 · Quociente f(x)/g(x)', 'Regra 6 · Seno'], 0),
           hint: 'Veja o sinal de multiplicação (·) entre duas funções que têm x.',
           steps: [`Temos f(x) = x<sup>${a}</sup> multiplicando g(x) = sen(x).`, 'Duas funções de x multiplicando → <b>Regra 2 (Produto)</b>.']
@@ -122,7 +122,7 @@ const INATEL_FORM = [
       if (q < 3) {
         const a = R.pick([2, 3, 5, 'e']);
         return {
-          html: `Bata o olho: <b>y = ${a}<sup>3x</sup></b>. Qual regra do Formulário Inatel usar?`,
+          html: `Bata o olho: <b>y = ${a}<sup>3x</sup></b>. Qual regra do Formulário usar?`,
           ans: A.choice(R, ['Regra 4 · Exponencial a^{f(x)}', 'Regra 1 · Potência [f(x)]ⁿ', 'Regra 5 · Logaritmo', 'Regra 18 · f(x)^{g(x)}'], 0),
           hint: 'A base é um número fixo e a letra x está no expoente.',
           steps: ['Base constante elevada a uma função de x → <b>Regra 4</b>.']
@@ -156,7 +156,7 @@ const INATEL_FORM = [
     gen(q, R) {
       if (q < 3) {
         return {
-          html: `Bata o olho: <b>y = ln(5x + 2)</b>. Qual regra do Formulário Inatel usar?`,
+          html: `Bata o olho: <b>y = ln(5x + 2)</b>. Qual regra do Formulário usar?`,
           ans: A.choice(R, ['Regra 5 · Logaritmo logₐ[f(x)]', 'Regra 4 · Exponencial', 'Regra 3 · Quociente', 'Regra 1 · Potência'], 0),
           hint: 'A função principal é um logaritmo natural (ln = log na base e).',
           steps: ['Logaritmo de uma função de x → <b>Regra 5</b> (com ln(e) = 1).']
@@ -510,7 +510,7 @@ const INATEL_FORM = [
     }
   },
 
-  // ================= INTEGRAIS PRINCIPAIS (Inatel M003) =================
+  // ================= INTEGRAIS PRINCIPAIS =================
   {
     id: 'i1', cat: 'Integrais', num: 1,
     title: 'Integral da potência: ∫[f(x)]ⁿ·f\'(x) dx',
@@ -548,7 +548,7 @@ const INATEL_FORM = [
       const a = R.i(2, 6);
       if (q < 4) {
         return {
-          html: `Bata o olho: <b>∫${frac(a, 'x')} dx</b>. Qual regra do Formulário Inatel usar?`,
+          html: `Bata o olho: <b>∫${frac(a, 'x')} dx</b>. Qual regra do Formulário usar?`,
           ans: A.choice(R, ['Integral 2 · dá ln|f(x)| + C', 'Integral 1 · soma 1 no expoente', 'Integral 4 · seno', 'Integral 14 · arctg'], 0),
           hint: 'Aqui o expoente de x embaixo é 1 (x⁻¹): se somar 1 dá 0 e não pode dividir por 0!',
           steps: ['∫(1/x) dx é o caso especial que dá <b>ln|x| + C</b> (Integral 2).']
@@ -623,7 +623,7 @@ const INATEL_FORM = [
       const a = R.i(2, 5);
       if (q < 4) {
         return {
-          html: `Bata o olho: <b>∫${frac(1, `x² + ${a * a}`)} dx</b>. Qual regra do Formulário Inatel usar?`,
+          html: `Bata o olho: <b>∫${frac(1, `x² + ${a * a}`)} dx</b>. Qual regra do Formulário usar?`,
           ans: A.choice(R, ['Integral 14 · dá (1/a)·arctg(x/a)', 'Integral 15 · dá arcsen', 'Integral 2 · dá ln', 'Integral 1 · potência'], 0),
           hint: `Embaixo temos x² + ${a}² (soma de quadrados, sem raiz).`,
           steps: [`a² = ${a * a} ⇒ a = ${a}`, `Resultado: <b>${frac(1, a)}·arctg(${frac('x', a)}) + C</b>`]
@@ -639,8 +639,8 @@ const INATEL_FORM = [
   }
 ];
 
-function inatelById(id) {
-  return INATEL_FORM.find(r => r.id === id);
+function calcFormById(id) {
+  return CALC_FORM.find(r => r.id === id);
 }
 
 // Gera 20 questões determinísticas para qualquer linha [l, r, u] do Formulário de um tópico (GUIA[t.id].f)

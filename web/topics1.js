@@ -25,22 +25,34 @@ const V6 = { x0: -6, x1: 6, y0: -6, y1: 6 };
 const X = '×';
 
 // =================== MÓDULO 1 ===================
-topic({ id: 'int-soma', mod: 'm1', title: 'Somar e subtrair números negativos',
-  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
-  Imagine que você tem figurinhas ou moedinhas. <b>Número positivo (+)</b> é o que você <b>TEM</b> no bolso. <b>Número negativo (−)</b> é o que você está <b>DEVENDO</b>.<br>
-  • Se você tem 5 reais e ganha 3 → fica com <b>8</b> (+5 + 3 = 8).<br>
-  • Se você deve 7 reais e paga 3 → ainda deve <b>4</b> (−7 + 3 = −4).<br>
-  • Se você deve 4 reais e pega mais 2 emprestado → agora deve <b>6</b> (−4 − 2 = −6).</div>
+topic({ id: 'int-soma', mod: 'm1', title: 'Somar e subtrair (do básico aos sinais)',
+  lesson: `<div class="kid-box"><b>💡 Começando do zero:</b><br>
+  <b>Somar (+)</b> é juntar: se você tem 4 e ganha 3, fica com <b>7</b>.<br>
+  <b>Subtrair (−)</b> é tirar: se você tem 8 e tira 3, sobram <b>5</b>.<br>
+  Quando aparecer <b>número negativo (−)</b> nos níveis seguintes, pense em dever/andar para trás na reta numérica: positivo (+) anda para a direita, negativo (−) anda para a esquerda.</div>
   <p>Pense na <b>reta numérica</b>: à direita do zero ficam os positivos, à esquerda os negativos.</p>
   <p><b>Somar</b> um positivo = andar para a direita. <b>Somar um negativo</b> = andar para a esquerda.</p>
-  <p class="rule">Regra prática: sinais iguais → <b>some</b> e mantenha o sinal. Sinais diferentes → <b>subtraia</b> e fique com o sinal do maior (em módulo).</p>
+  <p class="rule">Regra prática (com sinais): sinais iguais → <b>some</b> e mantenha o sinal. Sinais diferentes → <b>subtraia</b> e fique com o sinal do maior (em módulo).</p>
   <p>Subtrair é somar o oposto: 5 − (−3) = 5 + 3 = 8.</p>
   <p class="ex">Exemplo: −7 + 3 → sinais diferentes → 7 − 3 = 4, o maior é o 7 (negativo) → <b>−4</b>.</p>`,
   gen(L, R) {
-    const m = [10, 20, 50, 100, 100][L - 1];
+    if (L === 1 || L === 2) {
+      const hi = L === 1 ? 10 : 30;
+      const sub = R.f() < 0.45;
+      let a = R.i(1, hi), b = R.i(1, hi);
+      if (sub && b > a) [a, b] = [b, a];
+      const r = sub ? a - b : a + b;
+      return {
+        html: `${a} ${sub ? '−' : '+'} ${b} = ?`,
+        ans: A.num(r),
+        hint: sub ? `Comece no ${a} e conte ${b} para trás.` : `Junte ${a} com ${b} (pode contar nos dedos ou no rascunho).`,
+        steps: [sub ? `Tirando ${b} de ${a}: ${a} − ${b} = <b>${r}</b>` : `Juntando ${a} com ${b}: ${a} + ${b} = <b>${r}</b>`]
+      };
+    }
+    const m = [10, 30, 15, 60, 100][L - 1];
     const a = R.nz(-m, m), b = R.nz(-m, m);
     if (L < 5) {
-      const sub = L >= 3 && R.f() < 0.6;
+      const sub = R.f() < 0.5;
       const r = sub ? a - b : a + b;
       const html = `${fmtN(a)} ${sub ? '−' : '+'} ${par(b)} = ?`;
       const steps = [];
@@ -57,31 +69,52 @@ topic({ id: 'int-soma', mod: 'm1', title: 'Somar e subtrair números negativos',
       steps: [`${fmtN(a)} − ${par(b)} = ${fmtN(a - b)}`, `${fmtN(a - b)} + ${par(c)} = <b>${fmtN(r)}</b>`] };
   } });
 
-topic({ id: 'int-mult', mod: 'm1', title: 'Multiplicar e dividir com sinais',
-  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
-  <b>Multiplicar</b> é só somar a mesma coisa várias vezes! Por exemplo, <b>3 × 4</b> é pegar 3 caixinhas com 4 balas cada: 4 + 4 + 4 = <b>12</b>.<br>
-  <b>Dividir</b> é repartir igualmente: 12 balas para 3 amigos = <b>4</b> balas para cada.<br>
-  E o sinal? É como uma regra simples: sinais <b>iguais</b> dão <b>+</b>, sinais <b>diferentes</b> dão <b>−</b>.</div>
+topic({ id: 'int-mult', mod: 'm1', title: 'Multiplicar e dividir (da tabuada aos sinais)',
+  lesson: `<div class="kid-box"><b>💡 Começando do zero:</b><br>
+  <b>Multiplicar (×)</b> é somar o mesmo número várias vezes: <b>3 × 4</b> é 4 + 4 + 4 = <b>12</b>.<br>
+  <b>Dividir (÷)</b> é repartir em partes iguais: <b>12 ÷ 3 = 4</b> (porque 3 × 4 = 12).<br>
+  A partir do nível 3 entram os sinais: sinais iguais dão <b>+</b>, sinais diferentes dão <b>−</b>.</div>
   <p class="rule">Regra de sinais: <b>(+)·(+) = +</b>, <b>(−)·(−) = +</b>, <b>(+)·(−) = −</b>, <b>(−)·(+) = −</b>. Vale igual para a divisão.</p>
   <p>Faça a conta com os números sem sinal e depois decida o sinal.</p>
   <p>Com vários fatores: <b>conte os negativos</b>. Quantidade par → resultado positivo; ímpar → negativo.</p>
   <p class="ex">Exemplo: (−6)·(−4)·(−1) → três negativos (ímpar) → 6·4·1 = 24 → <b>−24</b>.</p>`,
   gen(L, R) {
-    const m = [9, 12, 15, 12, 20][L - 1];
-    if (L <= 2 || L === 5 && R.f() < 0.3) {
-      const a = R.nz(-m, m), b = R.nz(-m, m);
-      if (L === 2 || L === 5) { const p = a * b; return { html: `${fmtN(p)} ÷ ${par(b)} = ?`, ans: A.num(a), hint: 'Divida sem sinal; sinais iguais → +, diferentes → −.', steps: [`${Math.abs(p)} ÷ ${Math.abs(b)} = ${Math.abs(a)}`, `Sinais ${Math.sign(p) === Math.sign(b) ? 'iguais → +' : 'diferentes → −'}`, `Resposta: <b>${fmtN(a)}</b>`] }; }
+    if (L === 1) {
+      const a = R.i(1, 9), b = R.i(1, 9);
+      return {
+        html: `${a} ${X} ${b} = ?`,
+        ans: A.num(a * b),
+        hint: `Pense em somar ${b} um total de ${a} vezes (ou use a tabuada do ${a}).`,
+        steps: [`${a} ${X} ${b} = <b>${a * b}</b>`]
+      };
+    }
+    if (L === 2) {
+      const a = R.i(1, 10), b = R.i(2, 9);
+      const p = a * b;
+      return {
+        html: `${p} ÷ ${b} = ?`,
+        ans: A.num(a),
+        hint: `Pergunte: que número vezes ${b} dá ${p}?`,
+        steps: [`Como ${a} ${X} ${b} = ${p}, temos ${p} ÷ ${b} = <b>${a}</b>`]
+      };
+    }
+    if (L === 3) {
+      const a = R.nz(-12, 12), b = R.nz(-12, 12);
+      if (R.f() < 0.5) {
+        const p = a * b;
+        return { html: `${fmtN(p)} ÷ ${par(b)} = ?`, ans: A.num(a), hint: 'Divida sem sinal; sinais iguais → +, diferentes → −.', steps: [`${Math.abs(p)} ÷ ${Math.abs(b)} = ${Math.abs(a)}`, `Sinais ${Math.sign(p) === Math.sign(b) ? 'iguais → +' : 'diferentes → −'}`, `Resposta: <b>${fmtN(a)}</b>`] };
+      }
       return { html: `${par(a)} ${X} ${par(b)} = ?`, ans: A.num(a * b), hint: 'Multiplique sem sinal e depois aplique a regra de sinais.', steps: [`${Math.abs(a)} ${X} ${Math.abs(b)} = ${Math.abs(a * b)}`, `Sinais ${Math.sign(a) === Math.sign(b) ? 'iguais → +' : 'diferentes → −'}`, `Resposta: <b>${fmtN(a * b)}</b>`] };
     }
-    const n = L === 3 ? 3 : 4; const fs = []; for (let i = 0; i < n; i++) fs.push(R.nz(-[6, 6, 5, 8][L - 2] || -6, [6, 6, 5, 8][L - 2] || 6));
+    const n = L === 4 ? 3 : 4; const fs = []; for (let i = 0; i < n; i++) fs.push(R.nz(-6, 6));
     const p = fs.reduce((s, x) => s * x, 1); const neg = fs.filter(x => x < 0).length;
     return { html: fs.map(par).join(` ${X} `) + ' = ?', ans: A.num(p), hint: 'Conte quantos fatores são negativos.',
       steps: [`Sem sinal: ${fs.map(x => Math.abs(x)).join(' · ')} = ${Math.abs(p)}`, `${neg} fator(es) negativo(s) → ${neg % 2 ? 'ímpar → −' : 'par → +'}`, `Resposta: <b>${fmtN(p)}</b>`] };
   } });
 
 topic({ id: 'ordem', mod: 'm1', title: 'Expressões: ordem das operações',
-  lesson: `<div class="kid-box"><b>👶 Explicação do zero (como para 7 anos):</b><br>
-  Uma conta grande é como se vestir de manhã: você não coloca o tênis antes da meia! Existe uma fila certa: primeiro o que está preso nos <b>parênteses ( )</b>, depois <b>potências</b>, depois <b>multiplicar e dividir</b>, e só no final <b>somar e subtrair</b>.</div>
+  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
+  Uma conta grande segue sempre a mesma fila: primeiro o que está dentro dos <b>parênteses ( )</b>, depois <b>potências</b>, depois <b>multiplicar e dividir</b>, e só no final <b>somar e subtrair</b>.</div>
   <p>Uma expressão é resolvida sempre na mesma ordem:</p>
   <ol><li><b>Parênteses</b> ( ), depois colchetes [ ] e chaves { } — de dentro para fora;</li><li><b>Potências e raízes</b>;</li><li><b>Multiplicação e divisão</b> (na ordem em que aparecem, da esquerda para a direita);</li><li><b>Soma e subtração</b> (da esquerda para a direita).</li></ol>
   <p class="ex">Exemplo: 2 + 3 × 4 = 2 + 12 = <b>14</b> (não 20!). Já (2 + 3) × 4 = 5 × 4 = 20.</p>

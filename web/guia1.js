@@ -14,21 +14,22 @@ G('int-soma', {
     ['a − (+b)', 'a + (−b)', 'subtração de positivo'],
     ['a − (−b)', 'a + b', '"menos com menos" vira mais']],
   how: 'Primeiro troque toda subtração por "soma do oposto" (linhas 3 e 4). Depois só sobra soma: veja se os sinais são iguais ou diferentes e use a linha 1 ou 2.',
-  lv: [['Somar números pequenos com sinal', 'Olhe o sinal dos dois números.|Iguais? Some e repita o sinal.|Diferentes? Faça o maior menos o menor e use o sinal do maior.'],
-    ['Somar dois negativos ou um positivo com um negativo', 'Marque o sinal de cada número.|Sinais iguais → some; diferentes → subtraia.|Confira na reta numérica: + anda para a direita, − para a esquerda.'],
-    ['Números até 50, com subtração', 'Se tiver "− (número)", troque por "+ (oposto)".|Agora é uma soma: aplique a regra dos sinais.'],
-    ['Números até 100', 'Mesmo método do nível 3.|Faça a conta sem sinal no rascunho e só no fim decida o sinal.'],
+  lv: [['Somar e subtrair números pequenos (até 10)', 'Soma (+): junte as quantidades.|Subtração (−): tire o segundo número do primeiro.'],
+    ['Somar e subtrair números até 30', 'Use o rascunho se precisar.|Some ou subtraia com calma, conferindo o resultado.'],
+    ['Primeiros números negativos', 'Se tiver "− (número)", troque por "+ (oposto)".|Sinais iguais → some; diferentes → subtraia e fique com o sinal do maior.'],
+    ['Números com sinal até 60', 'Mesmo método do nível 3.|Faça a conta sem sinal no rascunho e só no fim decida o sinal.'],
     ['Três números em sequência', 'Troque cada "− (número)" por "+ (oposto)".|Resolva da esquerda para a direita, dois de cada vez.|Escreva o resultado parcial antes de seguir.']] });
 
 G('int-mult', {
-  f: [['(+)·(+) ou (−)·(−)', '+', 'sinais iguais'], ['(+)·(−) ou (−)·(+)', '−', 'sinais diferentes'],
-    ['divisão', 'mesma regra da multiplicação', 'a ÷ b com sinal'], ['vários fatores', 'conte os negativos: par → +, ímpar → −', 'três ou mais números multiplicando']],
-  how: 'Faça a conta sempre SEM sinal. Depois use o formulário só para decidir o sinal: dois números → linhas 1 e 2; vários → linha 4.',
-  lv: [['Multiplicar dois números com sinal', 'Multiplique sem sinal.|Sinais iguais → +; diferentes → −.'],
-    ['Dividir com sinal', 'Divida sem sinal.|Mesma regra de sinais da multiplicação.'],
-    ['Três fatores', 'Multiplique os números sem sinal.|Conte os negativos: par → +, ímpar → −.'],
-    ['Quatro fatores', 'Multiplique de dois em dois sem sinal.|Conte os negativos no fim.'],
-    ['Quatro fatores maiores', 'Mesmo método; use o rascunho para a conta.|Decida o sinal contando os negativos.']] });
+  f: [['a × b', 'somar b um total de a vezes', 'tabuada'], ['p ÷ b = a', 'a × b = p', 'divisão exata'],
+    ['(+)·(+) ou (−)·(−)', '+', 'sinais iguais'], ['(+)·(−) ou (−)·(+)', '−', 'sinais diferentes'],
+    ['vários fatores', 'conte os negativos: par → +, ímpar → −', 'três ou mais números multiplicando']],
+  how: 'Nos níveis 1 e 2 pratique a tabuada e a divisão exata. A partir do nível 3, faça a conta sem sinal e depois use as regras de sinais.',
+  lv: [['Multiplicação simples (tabuada)', 'Use a tabuada ou some o número várias vezes.'],
+    ['Divisão exata simples', 'Pergunte: qual número multiplicado pelo divisor dá o dividendo?'],
+    ['Multiplicar e dividir com sinais', 'Faça a conta sem sinal.|Sinais iguais → +; diferentes → −.'],
+    ['Três fatores com sinais', 'Multiplique os números sem sinal.|Conte os negativos: par → +, ímpar → −.'],
+    ['Quatro fatores com sinais', 'Multiplique de dois em dois sem sinal.|Conte os negativos no fim.']] });
 
 G('ordem', {
   f: [['1º', '( ) depois [ ] depois { }', 'de dentro para fora'], ['2º', 'potências e raízes', ''],

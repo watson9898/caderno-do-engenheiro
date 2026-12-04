@@ -1,7 +1,7 @@
 // ===== Caderno do Engenheiro — interface =====
 'use strict';
 const KEY = 'cadernoEng.v1';
-const APP_VER = 'v1.3';
+const APP_VER = 'v1.4';
 const NEED = 8;            // acertos para concluir um nível
 const LEVELS = 5;
 const UNLOCK_AT = 2;       // nível do tópico anterior que libera o próximo
@@ -54,7 +54,7 @@ function viewHome() {
     <div class="progressbar"><i style="width:${pct}%"></i></div>
     <div style="margin-top:8px"><span class="stat">acertos <b>${S.stats.ok}</b></span><span class="stat">erros <b>${S.stats.err}</b></span><span class="stat">ajudas <b>${S.stats.help}</b></span></div>
     <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · nível ${S.last.lv}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
-    <button class="btn" id="inatelBtn">📋 Formulário Inatel (20×)</button>
+    <button class="btn" id="formHubBtn">📋 Formulário de Cálculo (20×)</button>
     <button class="btn" id="aiHomeBtn">🤖 Professor IA</button>
     <button class="btn ghost" id="how">Como funciona</button></div></div>`;
   for (const m of MODULES) {
@@ -68,7 +68,7 @@ function viewHome() {
   $('#app').innerHTML = html;
   document.querySelectorAll('.topic').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
   $('#cont').onclick = () => { if (S.last) { const i = tIndex(S.last.id); go(viewTopic, i); go(viewPractice, i, S.last.lv); } else go(viewTopic, 0); };
-  $('#inatelBtn').onclick = () => go(viewInatelHub);
+  $('#formHubBtn').onclick = () => go(viewFormHub);
   $('#aiHomeBtn').onclick = () => openTutor();
   $('#how').onclick = () => openModal(`<h3>Como funciona</h3><ol class="small">
     <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
@@ -167,27 +167,41 @@ function saveQNote(text) {
 // ---------- campos de resposta ----------
 let lastInput = null;
 function cellInput(cls = '', ph = '') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="${ph}">`; }
+function buildKeysHtml(a, cellCount) {
+  const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+  let syms = [];
+  if (a.t === 'expr') {
+    const vars = (a.vars && a.vars.length ? a.vars : ['x']);
+    syms = [...vars, '+', '−', '·', '/', '^', '²', '(', ')', '√(', 'π', 'e^(', 'sen(', 'cos(', 'ln('];
+    if (a.v) {
+      for (const [pat, key] of [
+        [/\btg\(/i, 'tg('], [/\bsec\(/i, 'sec('], [/\bcossec\(/i, 'cossec('], [/\bcotg\(/i, 'cotg('],
+        [/\barctg\(/i, 'arctg('], [/\barcsen\(/i, 'arcsen('], [/\barccos\(/i, 'arccos('], [/\babs\(/i, 'abs(']
+      ]) {
+        if (pat.test(a.v) && !syms.includes(key)) syms.push(key);
+      }
+    }
+  } else {
+    syms = ['−', '+', '/', ',', '√(', 'π', 'e', '(', ')', '^'];
+  }
+  const btn = k => `<button type="button" data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k}</button>`;
+  const nextBtn = cellCount > 1 ? '<button type="button" class="k-wide" data-k="⇥" title="Próximo campo">⇥ Próx</button>' : '';
+  return `<div class="keys keys-num">${digits.map(btn).join('')}<button type="button" class="k-del" data-k="⌫" title="Apagar">⌫</button>${nextBtn}</div>`
+    + `<div class="keys keys-sym">${syms.map(btn).join('')}</div>`;
+}
 function renderAnswer(a, q) {
   const box = $('#ans'); let h = '';
-  const keysNum = ['−', '/', ',', '√(', 'π', 'e', '(', ')', '^'];
-  const keysExpr = ['x', '^', '²', '/', '(', ')', '√(', 'π', 'e^(', 'sen(', 'cos(', 'ln('];
+  let cellCount = 1;
   if (a.t === 'num') h = `<span class="field">${a.lab || 'R ='} ${cellInput()}</span>`;
-  else if (a.t === 'frac') h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num')}<span class="bar"></span>${cellInput('', 'den')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`;
-  else if (a.t === 'fields') h = a.f.map(f => `<span class="field">${f.lab} ${cellInput()}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : '');
+  else if (a.t === 'frac') { cellCount = 2; h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num')}<span class="bar"></span>${cellInput('', 'den')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`; }
+  else if (a.t === 'fields') { cellCount = a.f.length; h = a.f.map(f => `<span class="field">${f.lab} ${cellInput()}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : ''); }
   else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`)}<div class="preview" id="pv"></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
-  else if (a.t === 'mat') h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, () => cellInput()).join('')}</div>`;
+  else if (a.t === 'mat') { cellCount = a.r * a.c; h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, () => cellInput()).join('')}</div>`; }
   else if (a.t === 'choice') h = `<div class="choices">${a.o.map((o, k) => `<button class="choice" data-k="${k}">${o}</button>`).join('')}</div>`;
   else if (a.t === 'draw') h = `<canvas class="plot" id="dPlot" width="520" height="520"></canvas>
     <div class="tools"><button class="btn small on" data-tool="line">／ Reta (2 toques)</button><button class="btn small" data-tool="pen">✎ Caneta (curva)</button><button class="btn small" id="undo">↶ Desfazer</button><button class="btn small" id="clr">Limpar</button></div>
     <div class="small muted">Reta: toque em dois pontos (encaixa na grade). Curva: arraste o dedo de uma ponta à outra.</div>`;
-  const extraKeys = [];
-  if (a.t === 'expr' && a.v) {
-    for (const [pat, key] of [[/\btg\(/, 'tg('], [/\bsec\(/, 'sec('], [/\bcossec\(/, 'cossec('], [/\bcotg\(/, 'cotg('], [/\barctg\(/, 'arctg('], [/\barcsen\(/, 'arcsen('], [/\barccos\(/, 'arccos('], [/\babs\(/, 'abs(']]) {
-      if (pat.test(a.v)) extraKeys.push(key);
-    }
-  }
-  const keys = a.t === 'expr' ? [...keysExpr.map(k => k === 'x' && a.vars[0] !== 'x' ? a.vars[0] : k), ...extraKeys] : keysNum;
-  if (['num', 'frac', 'fields', 'expr', 'mat'].includes(a.t)) h += `<div class="keys">${keys.map(k => `<button data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k}</button>`).join('')}<button data-k="⌫">⌫</button></div>`;
+  if (['num', 'frac', 'fields', 'expr', 'mat'].includes(a.t)) h += buildKeysHtml(a, cellCount);
   box.innerHTML = h;
   box.querySelectorAll('input.cell').forEach((el, k) => {
     el.onfocus = () => (lastInput = el);
@@ -209,8 +223,15 @@ function renderAnswer(a, q) {
 }
 function insertKey(k) {
   const el = lastInput; if (!el) return;
+  if (k === '⇥') {
+    const all = [...$('#ans').querySelectorAll('input.cell')];
+    const idx = all.indexOf(el);
+    const next = all[(idx + 1) % all.length];
+    if (next) { lastInput = next; next.focus(); }
+    return;
+  }
   if (k === '⌫') { const s = el.selectionStart, e2 = el.selectionEnd; if (s === e2 && s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(e2); el.setSelectionRange(s - 1, s - 1); } else { el.value = el.value.slice(0, s) + el.value.slice(e2); el.setSelectionRange(s, s); } }
-  else { const ins = k === '−' ? '-' : k; const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length; el.value = el.value.slice(0, s) + ins + el.value.slice(e2); el.setSelectionRange(s + ins.length, s + ins.length); }
+  else { const ins = k === '−' ? '-' : k === '·' ? '*' : k; const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length; el.value = el.value.slice(0, s) + ins + el.value.slice(e2); el.setSelectionRange(s + ins.length, s + ins.length); }
   el.dispatchEvent(new Event('input')); el.focus();
 }
 function prettyExpr(s) {
@@ -260,7 +281,7 @@ function check() {
     if (c.prova) { c.sess.ok++; }
     else if (counted) { const p = P(c.t.id); if (c.L === p.lv + 1) { p.pts++; const dots = document.querySelectorAll('.pts i'); if (dots[p.pts - 1]) dots[p.pts - 1].classList.add('on'); } }
     markNote(true); save();
-    const real = !c.prova && ((c.inatelRule && c.inatelRule.real) || (c.t && GUIA[c.t.id] && GUIA[c.t.id].real));
+    const real = !c.prova && ((c.formRule && c.formRule.real) || (c.t && GUIA[c.t.id] && GUIA[c.t.id].real));
     fb.innerHTML = `<div class="feedback ok">${msg}</div>${real ? `<div class="real-box"><b>🌍 No mundo real:</b> ${esc(real)}</div>` : ''}`;
     if (c.plot) { c.plot.answer = c.q.ans.f; c.plot.draw(); }
     $('#check').textContent = 'Próxima →';
@@ -371,37 +392,37 @@ function openMemo(t) {
   card();
 }
 
-// ---------- Formulário Inatel (M003) + Treino de 20 questões por regra ----------
+// ---------- Formulário de Cálculo + Treino de 20 questões por regra ----------
 const DRILL_TOTAL = 20;
 function drillKey(opts) {
-  return opts.kind === 'inatel' ? `inatel:${opts.ruleId}` : `topic:${opts.t.id}:${opts.rowIdx}`;
+  return opts.kind === 'form' ? `form:${opts.ruleId}` : `topic:${opts.t.id}:${opts.rowIdx}`;
 }
-function viewInatelHub(filterCat = 'Todas') {
+function viewFormHub(filterCat = 'Todas') {
   S.fdrill = S.fdrill || {};
-  const totalQ = INATEL_FORM.length * DRILL_TOTAL;
-  const doneQ = INATEL_FORM.reduce((s, r) => s + Math.min(DRILL_TOTAL, S.fdrill[`inatel:${r.id}`] || 0), 0);
+  const totalQ = CALC_FORM.length * DRILL_TOTAL;
+  const doneQ = CALC_FORM.reduce((s, r) => s + Math.min(DRILL_TOTAL, S.fdrill[`form:${r.id}`] || 0), 0);
   const pct = Math.round((doneQ / totalQ) * 100);
   const cats = filterCat === 'Todas' ? ['Derivadas', 'Integrais'] : [filterCat];
   let html = `<div class="sheet margin">
-    <div class="qhead"><button class="btn small ghost" id="inBack">←</button><h2 style="margin:0;flex:1">Formulário Inatel (M003)</h2></div>
-    <p class="small muted">Baseado no Formulário oficial de M003 do Inatel. Cada regra tem <b>20 questões</b> para você bater o olho e saber qual fórmula usar na hora.</p>
+    <div class="qhead"><button class="btn small ghost" id="inBack">←</button><h2 style="margin:0;flex:1">Formulário de Cálculo</h2></div>
+    <p class="small muted">Cada regra tem <b>20 questões</b> para você bater o olho e saber qual fórmula usar na hora.</p>
     <div class="row small muted" style="margin-bottom:4px">Progresso do Formulário: ${doneQ} de ${totalQ} questões (${pct}%)</div>
     <div class="progressbar"><i style="width:${pct}%"></i></div>
     <div class="actions" style="margin-top:10px">
-      <button class="btn small ${filterCat === 'Todas' ? 'primary' : ''}" data-cat="Todas">Todas (${INATEL_FORM.length})</button>
+      <button class="btn small ${filterCat === 'Todas' ? 'primary' : ''}" data-cat="Todas">Todas (${CALC_FORM.length})</button>
       <button class="btn small ${filterCat === 'Derivadas' ? 'primary' : ''}" data-cat="Derivadas">Derivadas (18)</button>
       <button class="btn small ${filterCat === 'Integrais' ? 'primary' : ''}" data-cat="Integrais">Integrais (5)</button>
     </div>
   </div>`;
   for (const cat of cats) {
     html += `<div class="mod-h">${cat} · 20 questões por regra</div>`;
-    INATEL_FORM.filter(r => r.cat === cat).forEach(r => {
-      const done = Math.min(DRILL_TOTAL, S.fdrill[`inatel:${r.id}`] || 0);
-      html += `<div class="inatel-card">
+    CALC_FORM.filter(r => r.cat === cat).forEach(r => {
+      const done = Math.min(DRILL_TOTAL, S.fdrill[`form:${r.id}`] || 0);
+      html += `<div class="form-card">
         <div class="row" style="justify-content:space-between"><b>${r.num}) ${esc(r.title)}</b><span class="small muted">${done}/${DRILL_TOTAL}</span></div>
         <div class="fx">${r.f}</div>
         <div class="small"><b>👀 Bater o olho:</b> ${esc(r.eye)}</div>
-        <div class="kid-box" style="margin:6px 0"><b>👶 Como para 7 anos:</b> ${esc(r.kid)}</div>
+        <div class="kid-box" style="margin:6px 0"><b>💡 Em palavras simples:</b> ${esc(r.kid)}</div>
         <div class="small muted"><b>🌍 Mundo real:</b> ${esc(r.real)}</div>
         <div class="actions" style="margin-top:8px"><button class="btn primary small in-go" data-id="${r.id}">${done > 0 && done < DRILL_TOTAL ? `Continuar (${done}/${DRILL_TOTAL})` : done >= DRILL_TOTAL ? '✓ Revisar 20×' : 'Treinar 20 questões'}</button></div>
       </div>`;
@@ -409,8 +430,8 @@ function viewInatelHub(filterCat = 'Todas') {
   }
   $('#app').innerHTML = html;
   $('#inBack').onclick = home;
-  document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => viewInatelHub(b.dataset.cat));
-  document.querySelectorAll('.in-go').forEach(b => b.onclick = () => go(viewFormulaDrill, { kind: 'inatel', ruleId: b.dataset.id }));
+  document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => viewFormHub(b.dataset.cat));
+  document.querySelectorAll('.in-go').forEach(b => b.onclick = () => go(viewFormulaDrill, { kind: 'form', ruleId: b.dataset.id }));
 }
 
 function viewFormulaDrill(opts) {
@@ -418,7 +439,7 @@ function viewFormulaDrill(opts) {
   const dk = drillKey(opts);
   const done = S.fdrill[dk] || 0;
   const qIdx = opts.qIdx != null ? opts.qIdx : (done % DRILL_TOTAL);
-  const rule = opts.kind === 'inatel' ? inatelById(opts.ruleId) : null;
+  const rule = opts.kind === 'form' ? calcFormById(opts.ruleId) : null;
   const title = rule ? `${rule.cat} · Regra ${rule.num}` : `${opts.t.title} · Fórmula ${opts.rowIdx + 1}`;
   const seed = hashStr(`drill|${dk}|${qIdx}|${S.name}|${S.created}`);
   const R = makeRng(seed);
@@ -431,7 +452,7 @@ function viewFormulaDrill(opts) {
     L: 1,
     t: opts.t || { id: dk, title },
     drillId: dk,
-    inatelRule: rule,
+    formRule: rule,
     q, qid: `drill-${dk}-${qIdx}`,
     tries: 0, helpLv: 0, prova: false, done: false
   };

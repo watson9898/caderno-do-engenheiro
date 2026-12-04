@@ -1,4 +1,4 @@
-// ===== Professor IA — Agente de Apoio ao Aluno (Inatel + Didática 7 anos) =====
+// ===== Professor IA — Agente de Apoio ao Aluno =====
 'use strict';
 
 const AI_KEY_STORAGE = 'cadernoEng.aiKey';
@@ -20,9 +20,9 @@ function setAiKey(k) {
 
 function getTutorContext() {
   if (typeof cur !== 'undefined' && cur && cur.q) {
-    const t = cur.t || { id: cur.drillId || 'inatel', title: cur.title || 'Treino do Formulário' };
+    const t = cur.t || { id: cur.drillId || 'form', title: cur.title || 'Treino do Formulário' };
     const g = (typeof GUIA !== 'undefined' && GUIA[t.id]) || null;
-    const rule = cur.inatelRule || null;
+    const rule = cur.formRule || null;
     let typed = '';
     try {
       const cells = [...document.querySelectorAll('#ans input.cell')].map(e => e.value.trim()).filter(Boolean);
@@ -48,7 +48,7 @@ function getTutorContext() {
     hint: '',
     steps: [],
     typed: '',
-    formula: 'Baseado nas apostilas M01, M02 e Formulário M003 do Inatel.',
+    formula: 'Formulário didático de matemática e cálculo do Caderno do Engenheiro.',
     kid: '',
     eye: '',
     real: 'A matemática é a linguagem usada por engenheiros para projetar circuitos, pontes, robôs e aplicativos.'
@@ -57,11 +57,11 @@ function getTutorContext() {
 
 function buildSystemPrompt(ctx) {
   return [
-    'Você é o "Professor IA", um agente de apoio paciente, acolhedor e extremamente didático do aplicativo Caderno do Engenheiro (baseado nas apostilas M01/M02 e Formulário M003 do Inatel).',
-    'O aluno pode ser completamente leigo no assunto. Explique SEMPRE com palavras simples, como se estivesse ensinando uma criança de 7 anos que está aprendendo soma, subtração e multiplicação pela primeira vez.',
+    'Você é o "Professor IA", um agente de apoio paciente, acolhedor e extremamente didático do aplicativo Caderno do Engenheiro.',
+    'O aluno pode estar começando do absoluto zero. Explique SEMPRE com palavras simples, claras e passo a passo, sem pular etapas.',
     'Regras da sua resposta:',
-    '1. Use frases curtas, analogias do dia a dia (figurinhas, balas, dinheiro, escadinha, sanduíche) e zero jargão difícil sem explicar antes.',
-    '2. Mostre como "bater o olho" na equação para reconhecer qual regra do Formulário do Inatel usar.',
+    '1. Use frases curtas, exemplos concretos do dia a dia e zero jargão difícil sem explicar antes.',
+    '2. Mostre como "bater o olho" na equação para reconhecer qual regra do Formulário usar.',
     '3. Nunca dê bronca; incentive o aluno.',
     '4. Sempre que possível, termine com 1 frase curta mostrando onde aquilo é útil no mundo real.',
     '5. Formate de modo limpo e fácil de ler na tela pequena de celular.',
@@ -79,12 +79,12 @@ function offlineTutorReply(userMsg, ctx) {
   const q = userMsg.toLowerCase();
   const realLine = ctx.real ? `\n\n🌍 **No mundo real:** ${ctx.real}` : '';
   if (!ctx.question) {
-    return `Olá! Estou aqui para te ajudar do zero, sem pressa.\n\nEscolha qualquer tópico ou o **Treino do Formulário Inatel** e, quando estiver numa questão, me chame que eu te explico passo a passo como se fosse a primeira vez.${realLine}`;
+    return `Olá! Estou aqui para te ajudar do zero, sem pressa.\n\nEscolha qualquer tópico ou o **Formulário de Cálculo** e, quando estiver numa questão, me chame que eu te explico passo a passo como se fosse a primeira vez.${realLine}`;
   }
-  if (q.includes('7 anos') || q.includes('zero') || q.includes('leigo') || q.includes('entendi')) {
+  if (q.includes('simples') || q.includes('zero') || q.includes('leigo') || q.includes('entendi')) {
     const kidPart = ctx.kid
-      ? `👶 **Explicação bem simples:**\n${ctx.kid}`
-      : `👶 **Vamos bem devagar, como se fosse a primeira vez:**\nOlhe para a questão: *${ctx.question}*.\nNão tente fazer tudo de cabeça! Quebre em pedacinhos pequenos, um sinal ou número de cada vez.`;
+      ? `💡 **Explicação bem simples:**\n${ctx.kid}`
+      : `💡 **Vamos bem devagar, passo a passo:**\nOlhe para a questão: *${ctx.question}*.\nNão tente fazer tudo de cabeça! Quebre em pedacinhos pequenos, um sinal ou número de cada vez.`;
     const step1 = ctx.steps && ctx.steps.length ? `\n\n👣 **1º passo:** ${ctx.steps[0]}` : '';
     return `${kidPart}${step1}${realLine}`;
   }
@@ -141,7 +141,7 @@ async function queryTutorAI(userMsg, ctx) {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data && data.reply) return { text: data.reply, mode: 'IA Online (Inatel)' };
+        if (data && data.reply) return { text: data.reply, mode: 'IA Online' };
       }
     } catch (e) { /* cai para offline */ }
   }
@@ -183,7 +183,7 @@ function renderTutorModal() {
     </div>
     <div class="small muted" style="margin-bottom:6px">Tópico: <b>${esc(ctx.topic)}</b></div>
     <div class="ai-chips">
-      <button class="btn small" data-q="Me explica como se eu tivesse 7 anos">👶 Explicar do zero (7 anos)</button>
+      <button class="btn small" data-q="Me explica do zero, de forma bem simples">💡 Explicar do zero</button>
       <button class="btn small" data-q="Como bater o olho e saber qual regra usar?">👀 Qual regra usar?</button>
       <button class="btn small" data-q="Travei! Qual é o 1º passo para resolver?">🧭 Travei (1º passo)</button>
       <button class="btn small" data-q="Por que errei ou como conferir?">🔍 Conferir / Por que errei</button>

@@ -104,8 +104,11 @@ sup { font-size: .7em; line-height: 0; }
 .fracbox .bar { width: 100%; height: 0; border-top: 2.5px solid var(--line); }
 .matbox { display: inline-grid; gap: 6px; padding: 6px 10px; border-left: 3px solid var(--line); border-right: 3px solid var(--line); border-radius: 8px; }
 .preview { min-height: 30px; font-family: var(--serif); font-size: 20px; margin-top: 6px; color: var(--ink2); }
-.keys { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
-.keys button { min-width: 42px; min-height: 40px; border: 1.5px solid var(--ink2); background: var(--soft); border-radius: 4px; font-family: var(--mono); font-size: 17px; }
+.keys { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.keys button { min-width: 40px; min-height: 40px; padding: 0 8px; border: 1.5px solid var(--ink2); background: var(--soft); border-radius: 4px; font-family: var(--mono); font-size: 17px; }
+.keys-num button { flex: 1 0 36px; max-width: 54px; font-weight: 700; background: var(--card); border-color: var(--line); }
+.keys-num .k-del { background: var(--soft); }
+.keys-num .k-wide { max-width: none; flex: 1 0 auto; font-family: inherit; font-size: 13.5px; }
 .choices { display: flex; flex-direction: column; gap: 6px; }
 .choice { text-align: left; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--card); padding: 10px 12px; font-family: var(--serif); font-size: 19px; }
 .choice.sel { background: var(--ink); color: var(--paper); }
@@ -162,11 +165,11 @@ textarea.ruled { width: 100%; border: 1.5px solid var(--line); border-radius: 4p
 .flash .farr { display: block; margin: 6px 0; }
 .hidden { display: none; }
 
-/* didática 7 anos, mundo real, treino Inatel e Professor IA */
+/* blocos didáticos, mundo real, formulário e Professor IA */
 .kid-box { border: 1.5px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin: 8px 0 12px; background: var(--soft); font-size: 15.5px; line-height: 1.55; }
 .real-box { border: 1.5px dashed var(--line); border-radius: var(--r); padding: 10px 12px; margin-top: 12px; background: var(--soft); font-size: 14.5px; line-height: 1.5; }
-.inatel-card { border: 1.5px solid var(--line); border-radius: var(--r); padding: 12px; margin: 10px 0; background: var(--card); }
-.inatel-card .fx { font-family: var(--serif); font-size: clamp(15px, 4vw, 18px); overflow-x: auto; padding: 4px 0; }
+.form-card { border: 1.5px solid var(--line); border-radius: var(--r); padding: 12px; margin: 10px 0; background: var(--card); }
+.form-card .fx { font-family: var(--serif); font-size: clamp(15px, 4vw, 18px); overflow-x: auto; padding: 4px 0; }
 .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .ai-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
 .ai-chips .btn.small { font-size: 12.5px; min-height: 30px; padding: 3px 8px; }
