@@ -1,10 +1,11 @@
 // ===== Caderno do Engenheiro — interface =====
 'use strict';
 const KEY = 'cadernoEng.v1';
-const APP_VER = 'v1.7';
-const NEED = 8;            // acertos para concluir um nível
+const APP_VER = 'v2.0';
+const NEED = 8;            // exercícios por nível no livro
 const LEVELS = 5;
-const UNLOCK_AT = 2;       // nível do tópico anterior que libera o próximo
+const LV_NAMES = ['Fácil', 'Básico', 'Médio', 'Intermediário', 'Avançado'];
+const UNLOCK_AT = 2;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -14,12 +15,23 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.name) return Object.assign(blank(), s); } catch (e) { /* vazio */ }
   return blank();
 }
-function blank() { return { name: '', theme: 'light', prog: {}, unlocked: {}, stats: { ok: 0, err: 0, help: 0 }, notes: { geral: '', q: [] }, memo: {}, fdrill: {}, last: null, created: Date.now() }; }
+function blank() { return { name: '', theme: 'light', prog: {}, unlocked: {}, stats: { ok: 0, err: 0, help: 0 }, notes: { geral: '', q: [] }, memo: {}, fdrill: {}, qstat: {}, last: null, created: Date.now() }; }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
 const P = id => (S.prog[id] = S.prog[id] || { lv: 0, pts: 0, cur: 1, n: 0 });
 const tIndex = id => TOPICS.findIndex(t => t.id === id);
-function isUnlocked(i) { if (i === 0) return true; const t = TOPICS[i]; if (S.unlocked[t.id]) return true; return P(TOPICS[i - 1].id).lv >= UNLOCK_AT; }
+function isUnlocked() { return true; } // livro aberto: todos os temas e níveis disponíveis
 function totalDone() { return TOPICS.reduce((s, t) => s + P(t.id).lv, 0); }
+function qStat(qid) { S.qstat = S.qstat || {}; return S.qstat[qid] || null; }
+function setQStat(qid, patch) { S.qstat = S.qstat || {}; S.qstat[qid] = Object.assign(S.qstat[qid] || {}, patch, { ts: Date.now() }); save(); }
+function dotHtml(mark) { return `<span class="dot ${mark === 'g' ? 'g' : mark === 'y' ? 'y' : mark === 'r' ? 'r' : 'none'}"></span>`; }
+function countMarks(prefix) {
+  let g = 0, y = 0, r = 0;
+  for (const [k, v] of Object.entries(S.qstat || {})) {
+    if (prefix && !k.startsWith(prefix)) continue;
+    if (v.mark === 'g') g++; else if (v.mark === 'y') y++; else if (v.mark === 'r') r++;
+  }
+  return { g, y, r };
+}
 
 // ---------- navegação ----------
 const stack = [];
@@ -49,19 +61,27 @@ function viewWelcome() {
 // ---------- tela: sumário ----------
 function viewHome() {
   const done = totalDone(), max = TOPICS.length * LEVELS; const pct = Math.round(done / max * 100);
+  const mk = countMarks('');
   let html = `<div class="sheet margin"><h2>Olá, ${esc(S.name)}!</h2>
-    <div class="row small muted" style="margin-bottom:6px">Progresso geral: ${done} de ${max} níveis (${pct}%)</div>
+    <div class="row small muted" style="margin-bottom:6px">Caderno aberto por temas · ${done} de ${max} níveis praticados (${pct}%)</div>
     <div class="progressbar"><i style="width:${pct}%"></i></div>
-    <div style="margin-top:8px"><span class="stat">acertos <b>${S.stats.ok}</b></span><span class="stat">erros <b>${S.stats.err}</b></span><span class="stat">ajudas <b>${S.stats.help}</b></span></div>
-    <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · nível ${S.last.lv}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
+    <div style="margin-top:8px">
+      <span class="stat">${dotHtml('g')} Aprendi <b>${mk.g}</b></span>
+      <span class="stat">${dotHtml('y')} Estudar mais <b>${mk.y}</b></span>
+      <span class="stat">${dotHtml('r')} Não entendi <b>${mk.r}</b></span>
+      <span class="stat">acertos <b>${S.stats.ok}</b></span>
+    </div>
+    <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · ${LV_NAMES[(S.last.lv || 1) - 1]}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
     <button class="btn" id="aiHomeBtn">🤖 Professor IA</button>
     <button class="btn ghost" id="how">Como funciona</button></div></div>`;
   for (const m of MODULES) {
     html += `<div class="mod-h">${m.title}</div>`;
     TOPICS.forEach((t, i) => {
-      if (t.mod !== m.id) return; const p = P(t.id); const un = isUnlocked(i);
+      if (t.mod !== m.id) return; const p = P(t.id);
+      const tm = countMarks(t.id + '-');
+      const badges = (tm.g || tm.y || tm.r) ? `<span class="topic-marks">${tm.g ? `${dotHtml('g')}${tm.g}` : ''}${tm.y ? `${dotHtml('y')}${tm.y}` : ''}${tm.r ? `${dotHtml('r')}${tm.r}` : ''}</span>` : '';
       const dots = Array.from({ length: LEVELS }, (_, k) => `<i class="${k < p.lv ? 'on' : (k === p.lv && p.pts > 0 ? 'half' : '')}"></i>`).join('');
-      html += `<button class="topic ${un ? '' : 'locked'}" data-i="${i}"><span class="num">${i + 1}</span><span class="tt">${esc(t.title)}</span>${un ? `<span class="dots">${dots}</span>` : '🔒'}</button>`;
+      html += `<button class="topic" data-i="${i}"><span class="num">${i + 1}</span><span class="tt">${esc(t.title)}</span>${badges}<span class="dots">${dots}</span></button>`;
     });
     if (m.id === 'm5') {
       const totF = CALC_FORM.length * DRILL_TOTAL;
@@ -105,14 +125,14 @@ function viewTopic(i, readOnly) {
   const t = TOPICS[i], p = P(t.id); const un = isUnlocked(i);
   let lv = '';
   for (let L = 1; L <= LEVELS; L++) {
-    const avail = un && L <= p.lv + 1; const done = L <= p.lv;
-    lv += `<button class="btn ${L === p.lv + 1 && avail ? 'primary' : ''}" data-l="${L}" ${avail ? '' : 'disabled'}>${done ? '✓ ' : ''}${L}</button>`;
+    const done = L <= p.lv;
+    lv += `<button class="btn ${L === Math.min(p.lv + 1, LEVELS) ? 'primary' : ''}" data-l="${L}">${done ? '✓ ' : ''}${L} · ${LV_NAMES[L - 1]}</button>`;
   }
-  $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Tópico ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h2>${esc(t.title)}</h2>
+  $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Capítulo ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h2>${esc(t.title)}</h2>
     <div class="lesson">${t.lesson}</div></div>
     ${guideSheet(t)}
-    <div class="sheet"><h3>Praticar</h3><p class="small muted">Escolha o nível (cada um pede ${NEED} acertos). ${p.lv >= LEVELS ? 'Tópico completo — pode treinar à vontade!' : ''}</p>
-    <div class="levels">${lv}</div>
+    <div class="sheet"><h3>Lista de exercícios (do Fácil ao Avançado)</h3><p class="small muted">Todos os níveis estão abertos para você estudar como um livro. Suas respostas e marcações ficam salvas.</p>
+    <div class="levels" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${lv}</div>
     <div class="actions"><button class="btn ghost" id="exemplo">Ver um exemplo resolvido</button>${t.mod === 'm5' ? '<button class="btn ghost" id="visTopic">📈 Laboratório visual</button>' : ''}<button class="btn ghost" id="voltar">← Sumário</button></div></div>`;
   document.querySelectorAll('.levels .btn').forEach(b => b.onclick = () => go(viewPractice, i, +b.dataset.l));
   $('#voltar').onclick = home;
@@ -180,6 +200,77 @@ function teachBoxHtml(t, L, openByDefault) {
   </details>`;
 }
 
+function markBarHtml(qid) {
+  const st = qStat(qid);
+  const m = st && st.mark;
+  return `<div class="mark-bar" id="markBar"><span class="small muted">Marcar exercício:</span>
+    <button type="button" class="mark-btn g ${m === 'g' ? 'on' : ''}" data-mk="g">${dotHtml('g')} Aprendi</button>
+    <button type="button" class="mark-btn y ${m === 'y' ? 'on' : ''}" data-mk="y">${dotHtml('y')} Estudar mais</button>
+    <button type="button" class="mark-btn r ${m === 'r' ? 'on' : ''}" data-mk="r">${dotHtml('r')} Não entendi</button>
+  </div>`;
+}
+function bindMarkBar(qid) {
+  document.querySelectorAll('#markBar .mark-btn').forEach(b => b.onclick = () => {
+    const mk = b.dataset.mk;
+    setQStat(qid, { mark: mk });
+    document.querySelectorAll('#markBar .mark-btn').forEach(x => x.classList.toggle('on', x.dataset.mk === mk));
+  });
+}
+function saveQAns(qid) {
+  const vals = readCells();
+  if (vals.some(x => x)) setQStat(qid, { val: vals });
+}
+function restoreQAns(qid) {
+  const st = qStat(qid);
+  if (!st || !st.val || !st.val.length) return;
+  const cells = [...$('#ans').querySelectorAll('input.cell')];
+  cells.forEach((el, k) => {
+    if (st.val[k] != null) { el.value = st.val[k]; el.dispatchEvent(new Event('input')); }
+  });
+}
+function openTopicListModal(i, L, curN) {
+  const t = TOPICS[i];
+  const g = GUIA[t.id];
+  const lvTabs = Array.from({ length: LEVELS }, (_, k) =>
+    `<button class="btn small ${k + 1 === L ? 'primary' : ''}" data-jl="${k + 1}">${k + 1} · ${LV_NAMES[k]}</button>`
+  ).join('');
+  const maxShown = Math.max(NEED, curN + 1);
+  let pills = '';
+  for (let k = 0; k < maxShown; k++) {
+    const seed = hashStr(`${t.id}|${L}|${k}|${S.name}|${S.created}`);
+    const qid = `${t.id}-${L}-${seed.toString(36)}`;
+    const st = qStat(qid);
+    pills += `<button class="ex-pill ${k === curN ? 'cur' : ''}" data-jn="${k}">${dotHtml(st && st.mark)} ${k + 1}</button>`;
+  }
+  const fBtns = g ? g.f.map(([l], idx) => `<button class="btn small ghost" data-jf="${idx}">20× ${stripTags(l).slice(0, 28)}</button>`).join('') : '';
+  openModal(`<h3>☰ Lista · ${esc(t.title)}</h3>
+    <div class="small muted">Nível ${L} (${LV_NAMES[L - 1]}) — toque em qualquer questão para abrir ou revisar:</div>
+    <div class="actions" style="margin:8px 0">${lvTabs}</div>
+    <div class="ex-grid">${pills}</div>
+    <div class="small muted">${dotHtml('g')} Aprendi · ${dotHtml('y')} Estudar mais · ${dotHtml('r')} Não entendi · ${dotHtml('')} Não marcado</div>
+    ${fBtns ? `<div class="lbl" style="margin-top:12px">Prática 20× por fórmula deste tema</div><div class="actions" style="margin-top:4px">${fBtns}</div>` : ''}
+    <div class="actions"><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
+  document.querySelectorAll('[data-jl]').forEach(b => b.onclick = () => { closeModal(); openTopicListModal(i, +b.dataset.jl, 0); });
+  document.querySelectorAll('[data-jn]').forEach(b => b.onclick = () => { closeModal(); P(t.id).cur = L; P(t.id).n = +b.dataset.jn; save(); viewPractice(i, L); });
+  document.querySelectorAll('[data-jf]').forEach(b => b.onclick = () => { closeModal(); go(viewFormulaDrill, { kind: 'topic', t, rowIdx: +b.dataset.jf }); });
+}
+function openDrillListModal(opts, curIdx) {
+  const dk = drillKey(opts);
+  const title = opts.kind === 'form' ? `${calcFormById(opts.ruleId).cat} · Regra ${calcFormById(opts.ruleId).num}` : `${opts.t.title} · Fórmula ${opts.rowIdx + 1}`;
+  let pills = '';
+  for (let k = 0; k < DRILL_TOTAL; k++) {
+    const qid = `drill-${dk}-${k}`;
+    const st = qStat(qid);
+    pills += `<button class="ex-pill ${k === curIdx ? 'cur' : ''}" data-dq="${k}">${dotHtml(st && st.mark)} ${k + 1}</button>`;
+  }
+  openModal(`<h3>☰ Lista (20×) · ${esc(title)}</h3>
+    <div class="small muted">Do fácil (1) ao avançado (20). Toque em qualquer exercício para abrir ou revisar:</div>
+    <div class="ex-grid">${pills}</div>
+    <div class="small muted">${dotHtml('g')} Aprendi · ${dotHtml('y')} Estudar mais · ${dotHtml('r')} Não entendi · ${dotHtml('')} Não marcado</div>
+    <div class="actions"><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
+  document.querySelectorAll('[data-dq]').forEach(b => b.onclick = () => { closeModal(); stack.pop(); go(viewFormulaDrill, { ...opts, qIdx: +b.dataset.dq }); });
+}
+
 // ---------- tela: prática ----------
 let cur = null;   // questão atual
 function viewPractice(i, L, mode) {
@@ -191,26 +282,40 @@ function viewPractice(i, L, mode) {
   const seed = hashStr(`${t.id}|${L}|${n}|${S.name}|${prova ? 'prova' + S.created : S.created}`);
   const q = t.gen(L, makeRng(seed));
   const qid = `${t.id}-${L}-${seed.toString(36)}`;
-  cur = { i, L, t, q, qid, tries: 0, helpLv: 0, prova, sess, done: false };
+  cur = { i, L, n, t, q, qid, tries: 0, helpLv: 0, prova, sess, done: false };
 
-  const ptsHtml = prova ? `Prova ${sess.n + 1}/${sess.total} · acertos ${sess.ok}` : L !== p.lv + 1 ? '<span class="small muted">revisão</span>' : `<span class="pts">${Array.from({ length: NEED }, (_, k) => `<i class="${k < p.pts ? 'on' : ''}"></i>`).join('')}</span>`;
+  const ptsHtml = prova ? `Prova ${sess.n + 1}/${sess.total} · acertos ${sess.ok}` : `<span class="small muted">${LV_NAMES[L - 1]} · Q${n + 1}</span>`;
   const existing = S.notes.q.find(x => x.id === qid);
+  const stCur = qStat(qid);
   $('#app').innerHTML = `<div class="sheet margin">
-    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${i + 1}. ${esc(t.title)} · nível ${L}${prova ? ' · PROVA' : ''}</span>${ptsHtml}</div>
+    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${i + 1}. ${esc(t.title)} · nível ${L}</span>${ptsHtml}</div>
+    ${!prova ? `<div class="qnav">
+      <button class="btn small" id="prevQ" ${n <= 0 ? 'disabled' : ''}>◀ Anterior</button>
+      <button class="btn small ghost qnav-mid" id="listQ">☰ Lista · ${dotHtml(stCur && stCur.mark)} Q${n + 1}/${Math.max(NEED, n + 1)}</button>
+      <button class="btn small" id="nextQ">Próxima ▶</button>
+    </div>` : ''}
     ${!prova ? teachBoxHtml(t, L, n < 2) : ''}
     ${taskAskHtml(t, q)}
     <div class="prompt">${q.html}</div>
     ${q.graph && q.ans.t !== 'draw' ? '<div class="plotwrap"><canvas class="plot" id="gPlot" width="520" height="520"></canvas></div>' : ''}
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
-    <div class="actions"><button class="btn primary" id="check">Conferir</button>${prova ? '' : '<button class="btn" id="help">Ajuda</button><button class="btn ghost" id="lesson">Lição</button>'}</div>
+    <div class="actions"><button class="btn primary" id="check">Conferir</button>${prova ? '' : '<button class="btn" id="help">Ajuda / Passo a passo</button><button class="btn ghost" id="lesson">Lição</button>'}</div>
     ${prova ? '' : `<div class="actions guide-act">${GUIA[t.id] ? '<button class="btn small" id="start">🧭 Por onde começar?</button><button class="btn small" id="form">📋 Formulário</button><button class="btn small ghost" id="memo">🧠 Decorar</button>' : ''}<button class="btn small" id="askAi">🤖 Professor IA</button></div>`}
+    ${!prova ? markBarHtml(qid) : ''}
     <div id="fb"></div><div id="helpbox"></div></div>
     <div class="sheet"><label class="lbl" for="qnote">Como cheguei nesta resposta (anotação da questão)</label>
     <textarea id="qnote" class="ruled" rows="4" placeholder="Escreva seu raciocínio, a fórmula usada, onde errou…">${esc(existing ? existing.note : '')}</textarea>
     <div class="actions"><button class="btn small ghost" id="scrBtn">✍ Rascunho à mão</button>${!prova && ['num', 'frac', 'expr', 'guided'].includes(q.ans.t) ? '<button class="btn small ghost" id="stepBtn">≡ Conferir passo</button>' : ''}</div><div id="stepBox"></div><div id="scr"></div></div>`;
   $('#bk').onclick = () => back();
+  if (!prova) {
+    $('#prevQ').onclick = () => { if (n > 0) { saveQAns(qid); p.n = n - 1; save(); viewPractice(i, L); window.scrollTo(0, 0); } };
+    $('#nextQ').onclick = () => { saveQAns(qid); p.n = n + 1; save(); viewPractice(i, L); window.scrollTo(0, 0); };
+    $('#listQ').onclick = () => { saveQAns(qid); openTopicListModal(i, L, n); };
+    bindMarkBar(qid);
+  }
   if (q.graph && q.ans.t !== 'draw') { const pl = new Plot($('#gPlot'), q.graph.view, false); q.graph.fns.forEach(f => pl.fns.push(f)); pl.draw(); }
   renderAnswer(q.ans, q);
+  if (!prova) restoreQAns(qid);
   $('#check').onclick = check;
   if (!prova && GUIA[t.id]) { $('#start').onclick = () => openStart(t, L); $('#form').onclick = () => openForm(t); $('#memo').onclick = () => openMemo(t); }
   if (!prova && $('#exLike')) $('#exLike').onclick = () => {
@@ -273,9 +378,20 @@ function renderAnswer(a, q) {
   }
   else if (a.t === 'mat') { cellCount = a.r * a.c; h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, () => cellInput()).join('')}</div>`; }
   else if (a.t === 'choice') h = `<div class="choices">${a.o.map((o, k) => `<button class="choice" data-k="${k}">${o}</button>`).join('')}</div>`;
-  else if (a.t === 'draw') h = `<canvas class="plot" id="dPlot" width="520" height="520"></canvas>
-    <div class="tools"><button class="btn small on" data-tool="line">／ Reta (2 toques)</button><button class="btn small" data-tool="pen">✎ Caneta (curva)</button><button class="btn small" id="undo">↶ Desfazer</button><button class="btn small" id="clr">Limpar</button></div>
-    <div class="small muted">Reta: toque em dois pontos (encaixa na grade). Curva: arraste o dedo de uma ponta à outra.</div>`;
+  else if (a.t === 'draw') h = `<div class="tv-hud" id="tvHud"><span>Mira: toque ou arraste no gráfico</span><span id="tvCoords">x = 0 · y = 0</span></div>
+    <canvas class="plot" id="dPlot" width="520" height="520" style="border-radius:0 0 4px 4px"></canvas>
+    <div class="tv-bar">
+      <button class="btn small" data-tool="parab">⌒ Parábola (3 pts)</button>
+      <button class="btn small" data-tool="line">／ Reta (2 pts)</button>
+      <button class="btn small" data-tool="pen">✎ Livre</button>
+      <button class="btn small" data-tool="pan">✋ Mover</button>
+      <button class="btn small" id="zIn" title="Aproximar">+</button>
+      <button class="btn small" id="zOut" title="Afastar">−</button>
+      <button class="btn small" id="zReset" title="Centralizar">⌖</button>
+      <button class="btn small" id="undo">↶ Desfazer</button>
+      <button class="btn small" id="clr">Limpar</button>
+    </div>
+    <div class="small muted">Navegue com a mira (estilo corretora): marque <b>3 pontos</b> para traçar uma parábola exata, <b>2 pontos</b> para reta, ou use <b>✋ Mover</b> e <b>+/−</b> para ajustar o gráfico.</div>`;
   if (['num', 'frac', 'fields', 'expr', 'guided', 'mat'].includes(a.t)) h += buildKeysHtml(a, cellCount);
   box.innerHTML = h;
   box.querySelectorAll('input.cell').forEach((el, k) => {
@@ -288,11 +404,17 @@ function renderAnswer(a, q) {
   box.querySelectorAll('.keys button').forEach(b => b.onmousedown = e => e.preventDefault());
   if (a.t === 'choice') box.querySelectorAll('.choice').forEach(b => b.onclick = () => { box.querySelectorAll('.choice').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); cur.choice = +b.dataset.k; });
   if (a.t === 'draw') {
-    const pl = new Plot($('#dPlot'), a.view, true); (q.graph ? q.graph.fns : []).forEach(f => pl.fns.push(f)); pl.draw(); cur.plot = pl;
-    box.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-tool]').forEach(x => x.classList.remove('on')); b.classList.add('on'); pl.tool = b.dataset.tool; pl.pending = null; pl.draw(); });
-    pl.tool = a.kind === 'line' ? 'line' : 'pen';
+    const pl = new Plot($('#dPlot'), a.view, true); (q.graph ? q.graph.fns : []).forEach(f => pl.fns.push(f));
+    pl.onCoord = (x, y, info) => { const c = $('#tvCoords'); if (c) c.textContent = `x = ${fmtN(x)} · y = ${fmtN(y)}`; const h2 = $('#tvHud')?.firstElementChild; if (h2 && info) h2.textContent = info; };
+    pl.tool = a.kind === 'line' ? 'line' : 'parab';
+    pl.draw(); cur.plot = pl;
+    box.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-tool]').forEach(x => x.classList.remove('on')); b.classList.add('on'); pl.tool = b.dataset.tool; pl.anchors = []; pl.draw(); });
     box.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === pl.tool));
-    $('#undo').onclick = () => { pl.strokes.pop(); pl.pending = null; pl.draw(); }; $('#clr').onclick = () => { pl.strokes = []; pl.pending = null; pl.draw(); };
+    $('#zIn').onclick = () => pl.zoom(0.8);
+    $('#zOut').onclick = () => pl.zoom(1.25);
+    $('#zReset').onclick = () => pl.resetView();
+    $('#undo').onclick = () => { if (pl.anchors.length) pl.anchors.pop(); else pl.strokes.pop(); pl.draw(); };
+    $('#clr').onclick = () => { pl.strokes = []; pl.anchors = []; pl.draw(); };
   }
   if (first && window.matchMedia('(pointer:fine)').matches) first.focus();
 }
@@ -372,10 +494,13 @@ function check() {
   c.tries++;
   if (r.ok) {
     c.done = true; S.stats.ok++;
-    const counted = c.helpLv < 2;
-    let msg = counted ? '✓ Certo!' : '✓ Certo — mas como você viu o passo a passo, esta não conta ponto.';
+    saveQAns(c.qid);
+    if (!qStat(c.qid)?.mark) setQStat(c.qid, { mark: 'g', ok: true });
+    else setQStat(c.qid, { ok: true });
+    document.querySelectorAll('#markBar .mark-btn').forEach(x => x.classList.toggle('on', x.dataset.mk === qStat(c.qid).mark));
+    let msg = '✓ Certo!';
     if (c.prova) { c.sess.ok++; }
-    else if (counted) { const p = P(c.t.id); if (c.L === p.lv + 1) { p.pts++; const dots = document.querySelectorAll('.pts i'); if (dots[p.pts - 1]) dots[p.pts - 1].classList.add('on'); } }
+    else { const p = P(c.t.id); if (c.L === p.lv + 1) { p.pts++; } }
     markNote(true); save();
     const real = !c.prova && ((c.formRule && c.formRule.real) || (c.t && GUIA[c.t.id] && GUIA[c.t.id].real));
     fb.innerHTML = `<div class="feedback ok">${msg}</div>${real ? `<div class="real-box"><b>🌍 No mundo real:</b> ${esc(real)}</div>` : ''}`;
@@ -385,7 +510,7 @@ function check() {
     const ss = $('#seeSol'); if (ss) ss.onclick = () => showSteps(false);
     afterCorrect();
   } else {
-    S.stats.err++; markNote(false); save();
+    S.stats.err++; saveQAns(c.qid); markNote(false); save();
     if (c.prova) { c.done = true; fb.innerHTML = `<div class="feedback bad">✗ Errado.</div>`; showSteps(false); $('#check').textContent = 'Próxima →'; return; }
     const extra = c.tries >= 2 ? ' Use a Ajuda — ver o passo a passo é a melhor forma de aprender.' : ' Tente de novo.';
     fb.innerHTML = `<div class="feedback bad">✗ Ainda não. ${esc(r.msg || '')}${extra}</div>`;
@@ -557,19 +682,32 @@ function viewFormulaDrill(opts) {
     tries: 0, helpLv: 0, prova: false, done: false
   };
 
+  const stCur = qStat(cur.qid);
+  const diffLab = LV_NAMES[Math.min(4, Math.floor(qIdx / 4))];
   $('#app').innerHTML = `<div class="sheet margin">
-    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${esc(title)} · questão ${qIdx + 1}/${DRILL_TOTAL}</span></div>
-    <div class="progressbar" style="margin:6px 0"><i style="width:${Math.round(((qIdx + 1) / DRILL_TOTAL) * 100)}%"></i></div>
+    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${esc(title)} · ${diffLab}</span><span class="small muted">${qIdx + 1}/${DRILL_TOTAL}</span></div>
+    <div class="qnav">
+      <button class="btn small" id="dPrev" ${qIdx <= 0 ? 'disabled' : ''}>◀ Anterior</button>
+      <button class="btn small ghost qnav-mid" id="dList">☰ Lista · ${dotHtml(stCur && stCur.mark)} ${qIdx + 1}/${DRILL_TOTAL}</button>
+      <button class="btn small" id="dNext" ${qIdx >= DRILL_TOTAL - 1 ? 'disabled' : ''}>Próxima ▶</button>
+    </div>
+    <div class="progressbar" style="margin:4px 0 8px"><i style="width:${Math.round(((qIdx + 1) / DRILL_TOTAL) * 100)}%"></i></div>
     <div class="help" style="margin:8px 0"><b>Fórmula em prática:</b><div class="eq-fit">${fl}${fr ? ` → <b>${fr}</b>` : ''}</div>${fu ? `<div class="small muted">${esc(fu)}</div>` : ''}<div class="actions" style="margin-top:6px"><button class="btn small" id="dExLike">📘 Ver exemplo resolvido parecido</button></div></div>
     <div class="prompt">${q.html}</div>
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
-    <div class="actions"><button class="btn primary" id="check">Conferir</button><button class="btn" id="help">Ajuda</button><button class="btn small" id="askAi">🤖 Professor IA</button></div>
+    <div class="actions"><button class="btn primary" id="check">Conferir</button><button class="btn" id="help">Ajuda / Passo a passo</button><button class="btn small" id="askAi">🤖 Professor IA</button></div>
+    ${markBarHtml(cur.qid)}
     <div id="fb"></div><div id="helpbox"></div>
     ${realText ? `<div class="real-box"><b>🌍 Onde isso é útil no mundo real:</b> ${esc(realText)}</div>` : ''}
   </div>`;
 
   $('#bk').onclick = () => back();
+  $('#dPrev').onclick = () => { if (qIdx > 0) { saveQAns(cur.qid); stack.pop(); go(viewFormulaDrill, { ...opts, qIdx: qIdx - 1 }); } };
+  $('#dNext').onclick = () => { if (qIdx < DRILL_TOTAL - 1) { saveQAns(cur.qid); stack.pop(); go(viewFormulaDrill, { ...opts, qIdx: qIdx + 1 }); } };
+  $('#dList').onclick = () => { saveQAns(cur.qid); openDrillListModal(opts, qIdx); };
+  bindMarkBar(cur.qid);
   renderAnswer(q.ans, q);
+  restoreQAns(cur.qid);
   $('#help').onclick = help;
   $('#askAi').onclick = () => openTutor();
   $('#dExLike').onclick = () => {
@@ -595,6 +733,10 @@ function viewFormulaDrill(opts) {
     cur.tries++;
     if (r.ok) {
       cur.done = true; S.stats.ok++;
+      saveQAns(cur.qid);
+      if (!qStat(cur.qid)?.mark) setQStat(cur.qid, { mark: 'g', ok: true });
+      else setQStat(cur.qid, { ok: true });
+      document.querySelectorAll('#markBar .mark-btn').forEach(x => x.classList.toggle('on', x.dataset.mk === qStat(cur.qid).mark));
       if ((S.fdrill[dk] || 0) < qIdx + 1) S.fdrill[dk] = qIdx + 1;
       save();
       fb.innerHTML = `<div class="feedback ok">✓ Certo! (${qIdx + 1}/${DRILL_TOTAL})</div>`;
@@ -602,7 +744,7 @@ function viewFormulaDrill(opts) {
       if (!$('#helpbox').innerHTML) $('#helpbox').innerHTML = `<button class="btn small ghost" id="seeSol">Ver resolução completa</button>`;
       const ss = $('#seeSol'); if (ss) ss.onclick = () => showSteps(false);
     } else {
-      S.stats.err++; save();
+      S.stats.err++; saveQAns(cur.qid); save();
       const extra = cur.tries >= 2 ? ' Use a Ajuda ou o Professor IA!' : ' Tente de novo.';
       fb.innerHTML = `<div class="feedback bad">✗ Ainda não. ${esc(r.msg || '')}${extra}</div>`;
     }
@@ -667,44 +809,118 @@ function toggleScratch() {
   $('#sUndo').onclick = () => { pl.strokes.pop(); pl.draw(); }; $('#sClr').onclick = () => { pl.strokes = []; pl.draw(); };
 }
 
-// ---------- gráfico ----------
+// ---------- gráfico (estilo corretora / TradingView: mira, pontos, parábola 3 pts, pan/zoom) ----------
 class Plot {
   constructor(cv, view, interactive, scratch = false) {
-    this.cv = cv; this.v = view; this.fns = []; this.strokes = []; this.tool = 'pen'; this.answer = null; this.pending = null; this.scratch = scratch;
+    this.cv = cv; this.v0 = Object.assign({}, view); this.v = Object.assign({}, view);
+    this.fns = []; this.strokes = []; this.tool = 'pen'; this.answer = null;
+    this.anchors = []; this.cursor = null; this.onCoord = null; this.scratch = scratch;
     const dpr = Math.min(window.devicePixelRatio || 1, 2); const W = cv.width; cv.width = W * dpr; cv.height = W * dpr; this.W = W; this.dpr = dpr;
     this.ctx = cv.getContext('2d'); this.ctx.scale(dpr, dpr);
     if (interactive) this.bind();
   }
   X(x) { return (x - this.v.x0) / (this.v.x1 - this.v.x0) * this.W; }
   Y(y) { return (this.v.y1 - y) / (this.v.y1 - this.v.y0) * this.W; }
+  snap(p) { return { x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 }; }
   toMath(ev) { const r = this.rect || this.cv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * this.W, py = (ev.clientY - r.top) / r.height * this.W; return { x: this.v.x0 + px / this.W * (this.v.x1 - this.v.x0), y: this.v.y1 - py / this.W * (this.v.y1 - this.v.y0) }; }
+  zoom(factor) {
+    const cx = (this.v.x0 + this.v.x1) / 2, cy = (this.v.y0 + this.v.y1) / 2;
+    const hx = (this.v.x1 - this.v.x0) * factor / 2, hy = (this.v.y1 - this.v.y0) * factor / 2;
+    this.v = { x0: cx - hx, x1: cx + hx, y0: cy - hy, y1: cy + hy };
+    this.draw();
+  }
+  resetView() { this.v = Object.assign({}, this.v0); this.draw(); }
   bind() {
-    const cv = this.cv; let drawing = null;
+    const cv = this.cv; let drawing = null, panStart = null, panView = null, aiming = false;
     cv.addEventListener('pointerdown', e => {
-      e.preventDefault(); cv.setPointerCapture(e.pointerId); this.rect = cv.getBoundingClientRect(); const p = this.toMath(e);
-      if (this.tool === 'line') {
-        const s = { x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 };
-        if (!this.pending) { this.pending = s; this.draw(); }
-        else { const a = this.pending; this.pending = null; if (Math.hypot(a.x - s.x, a.y - s.y) < 0.2) { this.draw(); return; } this.strokes.push(this.lineStroke(a, s)); this.draw(); }
+      e.preventDefault(); cv.setPointerCapture(e.pointerId); this.rect = cv.getBoundingClientRect();
+      const p = this.toMath(e);
+      if (this.tool === 'pan') { panStart = { x: e.clientX, y: e.clientY }; panView = Object.assign({}, this.v); return; }
+      if (this.tool === 'line' || this.tool === 'parab') {
+        aiming = true;
+        this.cursor = this.snap(p);
+        if (this.onCoord) this.onCoord(this.cursor.x, this.cursor.y, this.tool === 'parab' ? `Solte para marcar ponto ${this.anchors.length + 1}/3` : `Solte para marcar ponto ${this.anchors.length + 1}/2`);
+        this.draw();
         return;
       }
       drawing = [p]; this.strokes.push(drawing); this.draw();
     });
-    // durante o traço só desenha o pedacinho novo (não redesenha grade/curvas a cada movimento)
     cv.addEventListener('pointermove', e => {
-      if (!drawing) return; e.preventDefault();
+      const r = this.rect || cv.getBoundingClientRect();
+      if (panStart && panView) {
+        e.preventDefault();
+        const dx = (e.clientX - panStart.x) / r.width * (panView.x1 - panView.x0);
+        const dy = (e.clientY - panStart.y) / r.height * (panView.y1 - panView.y0);
+        this.v = { x0: panView.x0 - dx, x1: panView.x1 - dx, y0: panView.y0 + dy, y1: panView.y1 + dy };
+        this.draw();
+        return;
+      }
+      if (aiming) {
+        e.preventDefault();
+        this.cursor = this.snap(this.toMath(e));
+        if (this.onCoord) this.onCoord(this.cursor.x, this.cursor.y);
+        this.draw();
+        return;
+      }
+      if (!drawing) {
+        if (!this.scratch && (this.tool === 'line' || this.tool === 'parab')) {
+          const s = this.snap(this.toMath(e));
+          this.cursor = s;
+          if (this.onCoord) this.onCoord(s.x, s.y);
+          this.draw();
+        }
+        return;
+      }
+      e.preventDefault();
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       for (const ce of (evs.length ? evs : [e])) drawing.push(this.toMath(ce));
       this.onMove(drawing);
     });
-    const end = () => { drawing = null; this.rect = null; };
+    const end = () => {
+      if (aiming && this.cursor) {
+        const s = this.cursor;
+        if (this.tool === 'line') {
+          if (!this.anchors.length) { this.anchors.push(s); }
+          else {
+            const a = this.anchors[0]; this.anchors = [];
+            if (Math.hypot(a.x - s.x, a.y - s.y) >= 0.2) this.strokes.push(this.lineStroke(a, s));
+          }
+        } else if (this.tool === 'parab') {
+          if (!this.anchors.some(pt => Math.abs(pt.x - s.x) < 1e-6)) {
+            this.anchors.push(s);
+            if (this.anchors.length === 3) {
+              const st = this.parabStroke(this.anchors[0], this.anchors[1], this.anchors[2]);
+              if (st.length) this.strokes.push(st);
+              this.anchors = [];
+            }
+          }
+        }
+        if (this.onCoord) this.onCoord(s.x, s.y, this.tool === 'parab' ? `Parábola: marque ${3 - this.anchors.length} ponto(s)` : 'Mira: toque ou arraste no gráfico');
+        this.draw();
+      }
+      aiming = false; drawing = null; panStart = null; panView = null; this.rect = null;
+    };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   }
-  lineStroke(a, b) {   // reta prolongada pela área visível (ou vertical)
+  lineStroke(a, b) {
     const pts = []; const v = this.v;
     if (Math.abs(b.x - a.x) < 1e-9) { for (let k = 0; k <= 60; k++) pts.push({ x: a.x, y: v.y0 + (v.y1 - v.y0) * k / 60 }); return pts; }
     const m = (b.y - a.y) / (b.x - a.x);
-    for (let k = 0; k <= 200; k++) { const x = v.x0 + (v.x1 - v.x0) * k / 200; const y = a.y + m * (x - a.x); if (y >= v.y0 - 1 && y <= v.y1 + 1) pts.push({ x, y }); }
+    for (let k = 0; k <= 200; k++) { const x = v.x0 + (v.x1 - v.x0) * k / 200; const y = a.y + m * (x - a.x); if (y >= v.y0 - 2 && y <= v.y1 + 2) pts.push({ x, y }); }
+    return pts;
+  }
+  parabStroke(p1, p2, p3) {
+    // Interpolação quadrática exata de Lagrange passando por 3 pontos
+    const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y, x3 = p3.x, y3 = p3.y;
+    const d1 = (x1 - x2) * (x1 - x3), d2 = (x2 - x1) * (x2 - x3), d3 = (x3 - x1) * (x3 - x2);
+    if (Math.abs(d1) < 1e-9 || Math.abs(d2) < 1e-9 || Math.abs(d3) < 1e-9) return [];
+    const evalP = x => y1 * (x - x2) * (x - x3) / d1 + y2 * (x - x1) * (x - x3) / d2 + y3 * (x - x1) * (x - x2) / d3;
+    const pts = []; const v = this.v;
+    for (let k = 0; k <= 240; k++) {
+      const x = v.x0 + (v.x1 - v.x0) * k / 240;
+      const y = evalP(x);
+      if (isFinite(y) && y >= v.y0 - 3 && y <= v.y1 + 3) pts.push({ x, y });
+    }
     return pts;
   }
   css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
@@ -744,7 +960,36 @@ class Plot {
     if (this.answer) curve(this.answer, [7, 6], 2);
     c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = ink; c.lineWidth = this.scratch ? 2.4 : 3.2;
     for (const s of this.strokes) { c.beginPath(); s.forEach((p, k) => (k ? c.lineTo(this.X(p.x), this.Y(p.y)) : c.moveTo(this.X(p.x), this.Y(p.y)))); if (s.length === 1) c.lineTo(this.X(s[0].x) + .1, this.Y(s[0].y)); c.stroke(); s._drawn = s.length; }
-    if (this.pending) { c.beginPath(); c.arc(this.X(this.pending.x), this.Y(this.pending.y), 6, 0, Math.PI * 2); c.fillStyle = ink; c.fill(); }
+    // Prévia ao vivo da reta ou parábola enquanto mira o próximo ponto
+    if (!this.scratch && this.cursor) {
+      const cx = this.X(this.cursor.x), cy = this.Y(this.cursor.y);
+      c.save();
+      c.strokeStyle = this.css('--ink2'); c.lineWidth = 1.2; c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, W); c.moveTo(0, cy); c.lineTo(W, cy); c.stroke();
+      if (this.tool === 'line' && this.anchors.length === 1) {
+        const pv = this.lineStroke(this.anchors[0], this.cursor);
+        c.strokeStyle = ink; c.lineWidth = 2; c.setLineDash([6, 5]);
+        c.beginPath(); pv.forEach((p, k) => (k ? c.lineTo(this.X(p.x), this.Y(p.y)) : c.moveTo(this.X(p.x), this.Y(p.y)))); c.stroke();
+      } else if (this.tool === 'parab' && this.anchors.length === 2) {
+        const pv = this.parabStroke(this.anchors[0], this.anchors[1], this.cursor);
+        c.strokeStyle = ink; c.lineWidth = 2; c.setLineDash([6, 5]);
+        c.beginPath(); pv.forEach((p, k) => (k ? c.lineTo(this.X(p.x), this.Y(p.y)) : c.moveTo(this.X(p.x), this.Y(p.y)))); c.stroke();
+      }
+      c.setLineDash([]);
+      c.beginPath(); c.arc(cx, cy, 5.5, 0, Math.PI * 2); c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
+      c.restore();
+    }
+    // Pontos ancorados (P1, P2)
+    if (this.anchors && this.anchors.length) {
+      c.save();
+      c.font = '700 14px system-ui'; c.textAlign = 'left'; c.textBaseline = 'bottom';
+      this.anchors.forEach((pt, idx) => {
+        const px = this.X(pt.x), py = this.Y(pt.y);
+        c.beginPath(); c.arc(px, py, 6.5, 0, Math.PI * 2); c.fillStyle = ink; c.fill();
+        c.fillText(`P${idx + 1}`, px + 8, py - 4);
+      });
+      c.restore();
+    }
   }
 }
 
@@ -775,13 +1020,44 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sav
 function openModal(h) { $('#modalC').innerHTML = h; $('#modal').classList.remove('hidden'); }
 function closeModal() { $('#modal').classList.add('hidden'); $('#modalC').innerHTML = ''; }
 window.closeModal = closeModal;
-function applyTheme() { document.body.classList.toggle('dark', S.theme === 'dark'); document.querySelector('meta[name=theme-color]').content = S.theme === 'dark' ? '#121212' : '#fbfbf7'; if (cur && cur.plot) cur.plot.draw(); }
+const THEMES = [
+  { id: 'light', name: 'Papel Claro', meta: '#fbfbf7', sw: ['#fbfbf7', '#ffffff', '#141414'] },
+  { id: 'claude', name: 'Argila Quente', meta: '#f4efe6', sw: ['#f4efe6', '#faf7f2', '#c96442'] },
+  { id: 'sage', name: 'Sálvia Fosca', meta: '#eff3ee', sw: ['#eff3ee', '#f7faf6', '#4a7059'] },
+  { id: 'slate', name: 'Névoa Azul', meta: '#eef2f6', sw: ['#eef2f6', '#f7f9fc', '#496a8e'] },
+  { id: 'dark', name: 'Grafite Fosco', meta: '#161616', sw: ['#161616', '#1f1f1f', '#e8e6e1'] },
+  { id: 'dark-warm', name: 'Noite Quente', meta: '#1c1917', sw: ['#1c1917', '#24201d', '#c99a82'] },
+  { id: 'dark-slate', name: 'Abismo Calmo', meta: '#141a22', sw: ['#141a22', '#1b232e', '#8ea9c6'] }
+];
+function applyTheme() {
+  document.body.classList.remove('dark', 't-claude', 't-sage', 't-slate', 't-dark', 't-dark-warm', 't-dark-slate');
+  const th = THEMES.find(x => x.id === S.theme) || THEMES[0];
+  if (th.id === 'dark') document.body.classList.add('dark', 't-dark');
+  else if (th.id !== 'light') document.body.classList.add('t-' + th.id);
+  document.querySelector('meta[name=theme-color]').content = th.meta;
+  if (cur && cur.plot) cur.plot.draw();
+}
+function openThemeModal() {
+  const curId = S.theme || 'light';
+  const cards = THEMES.map(th => `<button class="theme-opt ${th.id === curId ? 'on' : ''}" data-th="${th.id}">
+    <span class="theme-sw">${th.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>
+    <span class="small"><b>${th.name}</b></span>
+  </button>`).join('');
+  openModal(`<h3>🎨 Temas (cores calmas foscas)</h3>
+    <p class="small muted">Escolha o tom mais confortável para estudar por longos períodos:</p>
+    <div class="theme-grid">${cards}</div>
+    <div class="actions"><button class="btn primary" onclick="closeModal()">Pronto</button></div>`);
+  document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => {
+    S.theme = b.dataset.th; save(); applyTheme();
+    document.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x.dataset.th === S.theme));
+  });
+}
 function updateTop() { const av = $('#appVer'); if (av) av.textContent = APP_VER; $('#who').textContent = S.name ? `${S.name} · ${totalDone()} níveis concluídos` : 'Matemática para engenharia'; }
 
 // ---------- início ----------
 $('#btnHome').onclick = () => { if (S.name) home(); };
 $('#btnTutor').onclick = () => openTutor();
-$('#btnTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); if (stack.length) { const [fn, args] = stack[stack.length - 1]; if (fn !== viewPractice) fn(...args); } };
+$('#btnTheme').onclick = () => openThemeModal();
 $('#btnNotes').onclick = () => toggleNotes();
 $('#btnNotesClose').onclick = () => toggleNotes(false);
 $('#notesGeral').oninput = e => { S.notes.geral = e.target.value; saveSoon(); };

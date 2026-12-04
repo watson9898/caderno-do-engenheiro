@@ -21,7 +21,12 @@ const CALC_FORM = [
           html: `Calcule a derivada: <b>y = ${c === 1 ? '' : c === -1 ? '−' : fmtN(c)}x<sup>${n}</sup></b>`,
           ans: A.expr(`${c * n}*x^(${n - 1})`, "y' ="),
           hint: `Desça o expoente ${n} multiplicando ${fmtN(c)} e subtraia 1 do expoente.`,
-          steps: [`Coeficiente: ${fmtN(c)}·${n} = ${fmtN(c * n)}`, `Expoente: ${n} − 1 = ${n - 1}`, `y' = <b>${fmtN(c * n)}x${n - 1 === 1 ? '' : `<sup>${n - 1}</sup>`}</b>`]
+          steps: [
+            `Fórmula: (c·xⁿ)' = c·n·xⁿ⁻¹ (aqui c = ${fmtN(c)} e n = ${n})`,
+            `Desça o expoente multiplicando o coeficiente: ${fmtN(c)}·${n} = ${fmtN(c * n)}`,
+            `Subtraia 1 do expoente: ${n} − 1 = ${n - 1}`,
+            `Valor final: y' = <b>${fmtN(c * n)}x${n - 1 === 1 ? '' : `<sup>${n - 1}</sup>`}</b>`
+          ]
         };
       }
       if (q < 9) {
@@ -44,7 +49,12 @@ const CALC_FORM = [
           html: `Derive usando [f(x)]ⁿ: <b>y = (${linH(a, b)})<sup>${n}</sup></b>`,
           ans: A.expr(`${n * a}*(${a}*x${b >= 0 ? '+' + b : b})^(${n - 1})`, "y' ="),
           hint: `f(x) = ${linH(a, b)}, f'(x) = ${a}. Aplique n·[f(x)]ⁿ⁻¹·f'(x).`,
-          steps: [`f(x) = ${linH(a, b)} ⇒ f'(x) = ${a}`, `y' = ${n}·(${linH(a, b)})<sup>${n - 1}</sup>·${a} = <b>${n * a}(${linH(a, b)})<sup>${n - 1}</sup></b>`]
+          steps: [
+            `Identifique a função interna f(x) = ${linH(a, b)} e o expoente n = ${n}`,
+            `Derive a função interna: f'(x) = ${a}`,
+            `Substitua na fórmula y' = n·[f(x)]ⁿ⁻¹·f'(x): y' = ${n}·(${linH(a, b)})<sup>${n - 1}</sup>·${a}`,
+            `Multiplique os números (${n}·${a} = ${n * a}) → Valor final: <b>${n * a}(${linH(a, b)})<sup>${n - 1}</sup></b>`
+          ]
         };
       }
       // Substituição no ponto após derivar
@@ -54,7 +64,12 @@ const CALC_FORM = [
         html: `Sendo <b>y = (${linH(a, b)})<sup>${n}</sup></b>, derive e substitua para calcular <b>y'(${x0})</b>:`,
         ans: A.num(val, `y'(${x0}) =`),
         hint: `Primeiro derive: y' = ${n * a}·(${linH(a, b)})<sup>${n - 1}</sup>. Depois troque x por ${x0}.`,
-        steps: [`y'(x) = ${n}·(${linH(a, b)})<sup>${n - 1}</sup>·${a}`, `Substituindo x = ${x0}: ${n * a}·(${a * x0 + b})<sup>${n - 1}</sup> = <b>${fmtN(val)}</b>`]
+        steps: [
+          `1) Derive primeiro usando y' = n·[f(x)]ⁿ⁻¹·f'(x): f(x) = ${linH(a, b)}, f'(x) = ${a}`,
+          `2) Monte a derivada: y'(x) = ${n}·(${linH(a, b)})<sup>${n - 1}</sup>·${a} = ${n * a}(${linH(a, b)})<sup>${n - 1}</sup>`,
+          `3) Substitua x = ${x0} dentro dos parênteses: ${a}·${x0} ${b >= 0 ? '+ ' + b : '− ' + Math.abs(b)} = ${a * x0 + b}`,
+          `4) Calcule a potência e multiplique: ${n * a}·(${a * x0 + b})<sup>${n - 1}</sup> = <b>${fmtN(val)}</b>`
+        ]
       };
     }
   },
@@ -86,7 +101,12 @@ const CALC_FORM = [
           html: `Derive pelo produto: <b>y = (${linH(a, b)})·(${linH(c, d)})</b>`,
           ans: A.expr(ans, "y' ="),
           hint: `f = ${linH(a, b)} (f' = ${a}), g = ${linH(c, d)} (g' = ${c}). Aplique f'·g + f·g'.`,
-          steps: [`f' = ${a}, g' = ${c}`, `y' = ${a}(${linH(c, d)}) + (${linH(a, b)})·${c} = <b>${linH(2 * a * c, a * d + b * c)}</b>`]
+          steps: [
+            `Identifique f(x) = ${linH(a, b)} e g(x) = ${linH(c, d)}`,
+            `Derive cada uma: f'(x) = ${a} e g'(x) = ${c}`,
+            `Substitua em y' = f'·g + f·g': y' = ${a}(${linH(c, d)}) + (${linH(a, b)})·${c}`,
+            `Faça a distributiva e some os termos semelhantes → Valor final: <b>${linH(2 * a * c, a * d + b * c)}</b>`
+          ]
         };
       }
       if (q < 16) {
@@ -138,7 +158,12 @@ const CALC_FORM = [
           html: `Derive pelo quociente: <b>y = ${frac(linH(a, b), linH(c, d))}</b>`,
           ans: A.expr(ans, "y' =", ['x'], false, [5, 6, 7]),
           hint: `f = ${linH(a, b)} (f' = ${a}), g = ${linH(c, d)} (g' = ${c}). Use (f'·g − f·g') / g².`,
-          steps: [`f'·g − f·g' = ${a}(${linH(c, d)}) − (${linH(a, b)})·${c} = ${fmtN(numVal)}`, `y' = <b>${frac(fmtN(numVal), `(${linH(c, d)})²`)}</b>`]
+          steps: [
+            `Identifique f(x) = ${linH(a, b)} (f' = ${a}) e g(x) = ${linH(c, d)} (g' = ${c})`,
+            `Substitua no numerador f'·g − f·g': ${a}(${linH(c, d)}) − (${linH(a, b)})·${c}`,
+            `Simplifique o numerador (os termos com x se cancelam): ${a * d} − (${b * c}) = ${fmtN(numVal)}`,
+            `Mantenha [g(x)]² embaixo → Valor final: <b>${frac(fmtN(numVal), `(${linH(c, d)})²`)}</b>`
+          ]
         };
       }
       // Substituição com resultado exato em fração
@@ -149,7 +174,12 @@ const CALC_FORM = [
         html: `Sendo <b>y = ${frac(linH(a, b), linH(c, d))}</b>, derive e calcule a fração <b>y'(${x0})</b>:`,
         ans: A.frac(fr, `y'(${x0}) =`),
         hint: `Derive primeiro: y' = ${fmtN(numVal)}/(${linH(c, d)})². Depois troque x por ${x0}.`,
-        steps: [`y'(x) = ${frac(fmtN(numVal), `(${linH(c, d)})²`)}`, `Em x = ${x0}: ${c * x0 + d}² = ${denVal} ⇒ y'(${x0}) = <b>${fr.html()}</b>`]
+        steps: [
+          `1) Identifique f(x) = ${linH(a, b)} (f' = ${a}) e g(x) = ${linH(c, d)} (g' = ${c})`,
+          `2) Aplique a regra do quociente: y'(x) = ${frac(fmtN(numVal), `(${linH(c, d)})²`)}`,
+          `3) Substitua x = ${x0} no denominador: (${c}·${x0} ${d >= 0 ? '+ ' + d : '− ' + Math.abs(d)})² = (${c * x0 + d})² = ${denVal}`,
+          `4) Simplifique a fração ${fmtN(numVal)}/${denVal} → Valor final: <b>${fr.html()}</b>`
+        ]
       };
     }
   },
@@ -564,7 +594,12 @@ const CALC_FORM = [
         html: `Calcule a integral (sem + C): <b>∫${c}x<sup>${n}</sup> dx</b>`,
         ans: A.expr(`${mult}*x^(${n + 1})`, 'F(x) =', ['x'], true),
         hint: `Some 1 no expoente (${n + 1}) e divida ${c} por ${n + 1}.`,
-        steps: [`${c}·x<sup>${n + 1}</sup> / ${n + 1} = <b>${mult === 1 ? '' : mult}x<sup>${n + 1}</sup> + C</b>`]
+        steps: [
+          `Regra da integral da potência: ∫c·xⁿ dx = c·xⁿ⁺¹/(n + 1) + C`,
+          `Some 1 no expoente: ${n} + 1 = ${n + 1}`,
+          `Divida o coeficiente pelo novo expoente: ${c} ÷ ${n + 1} = ${mult}`,
+          `Valor final: <b>${mult === 1 ? '' : mult}x<sup>${n + 1}</sup> + C</b>`
+        ]
       };
     }
   },

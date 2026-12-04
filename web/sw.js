@@ -1,5 +1,5 @@
 // Cache do app: abre rapido e funciona sem internet. Suba VERSION a cada publicacao.
-const VERSION = 'caderno-v7';
+const VERSION = 'caderno-v8';
 const SHELL = ["./", "app.js", "guia1.js", "guia2.js", "formulario.js", "visual.js", "tutor.js", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "manifest.webmanifest", "math.js", "style.css", "topics1.js", "topics2.js"];
 
 self.addEventListener('install', e => {

@@ -10,8 +10,8 @@ android {
         applicationId = "br.com.cadernoengenheiro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 9
+        versionName = "2.0"
     }
 
     // O app em si e a pasta ../../web (HTML/JS). A pasta web/test nao vai para o APK.
