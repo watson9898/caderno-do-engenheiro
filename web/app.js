@@ -1,7 +1,7 @@
 // ===== Caderno do Engenheiro — interface =====
 'use strict';
 const KEY = 'cadernoEng.v1';
-const APP_VER = 'v1.4';
+const APP_VER = 'v1.5';
 const NEED = 8;            // acertos para concluir um nível
 const LEVELS = 5;
 const UNLOCK_AT = 2;       // nível do tópico anterior que libera o próximo
@@ -54,7 +54,6 @@ function viewHome() {
     <div class="progressbar"><i style="width:${pct}%"></i></div>
     <div style="margin-top:8px"><span class="stat">acertos <b>${S.stats.ok}</b></span><span class="stat">erros <b>${S.stats.err}</b></span><span class="stat">ajudas <b>${S.stats.help}</b></span></div>
     <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · nível ${S.last.lv}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
-    <button class="btn" id="formHubBtn">📋 Formulário de Cálculo (20×)</button>
     <button class="btn" id="aiHomeBtn">🤖 Professor IA</button>
     <button class="btn ghost" id="how">Como funciona</button></div></div>`;
   for (const m of MODULES) {
@@ -64,11 +63,16 @@ function viewHome() {
       const dots = Array.from({ length: LEVELS }, (_, k) => `<i class="${k < p.lv ? 'on' : (k === p.lv && p.pts > 0 ? 'half' : '')}"></i>`).join('');
       html += `<button class="topic ${un ? '' : 'locked'}" data-i="${i}"><span class="num">${i + 1}</span><span class="tt">${esc(t.title)}</span>${un ? `<span class="dots">${dots}</span>` : '🔒'}</button>`;
     });
+    if (m.id === 'm5') {
+      const totF = CALC_FORM.length * DRILL_TOTAL;
+      const doneF = CALC_FORM.reduce((s, r) => s + Math.min(DRILL_TOTAL, (S.fdrill && S.fdrill[`form:${r.id}`]) || 0), 0);
+      html += `<button class="topic" id="formHubBtn"><span class="num">20×</span><span class="tt"><b>Prática do Formulário de Cálculo</b> (Derivadas 1–18 e Integrais · 20 cálculos por regra)</span><span class="small muted">${doneF}/${totF}</span></button>`;
+    }
   }
   $('#app').innerHTML = html;
-  document.querySelectorAll('.topic').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
+  document.querySelectorAll('.topic[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
   $('#cont').onclick = () => { if (S.last) { const i = tIndex(S.last.id); go(viewTopic, i); go(viewPractice, i, S.last.lv); } else go(viewTopic, 0); };
-  $('#formHubBtn').onclick = () => go(viewFormHub);
+  if ($('#formHubBtn')) $('#formHubBtn').onclick = () => go(viewFormHub);
   $('#aiHomeBtn').onclick = () => openTutor();
   $('#how').onclick = () => openModal(`<h3>Como funciona</h3><ol class="small">
     <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
@@ -111,6 +115,7 @@ function viewTopic(i, readOnly) {
   document.querySelectorAll('.levels .btn').forEach(b => b.onclick = () => go(viewPractice, i, +b.dataset.l));
   $('#voltar').onclick = home;
   if ($('#gForm')) { $('#gForm').onclick = () => openForm(t); $('#gMemo').onclick = () => openMemo(t); }
+  document.querySelectorAll('.g-fdrill').forEach(b => b.onclick = () => go(viewFormulaDrill, { kind: 'topic', t, rowIdx: +b.dataset.fidx }));
   $('#exemplo').onclick = () => {
     const q = t.gen(Math.max(1, Math.min(p.lv + 1, LEVELS)), makeRng(Date.now() >>> 0));
     openModal(`<h3>Exemplo resolvido</h3><div class="prompt">${q.html}</div>${q.graph || q.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
@@ -347,9 +352,14 @@ const FORM_COMO = `<ol class="small"><li><b>Descubra o formato</b> da questão: 
 function guideSheet(t) {
   const g = GUIA[t.id]; if (!g) return '';
   const best = S.memo && S.memo[t.id];
-  return `<div class="sheet"><h3>Guia de estudo</h3>
-    <p class="small muted">Use o formulário como consulta e os cartões para decorar. Em cada questão, o botão <b>Por onde começar?</b> mostra o roteiro do nível.</p>
-    <div class="actions"><button class="btn" id="gForm">📋 Formulário e como usar</button><button class="btn ghost" id="gMemo">🧠 Decorar (${g.f.length} cartões)${best ? ` · melhor ${best}/${g.f.length}` : ''}</button></div>
+  const rows = g.f.map(([l, r, u], idx) => {
+    const done = Math.min(DRILL_TOTAL, (S.fdrill && S.fdrill[`topic:${t.id}:${idx}`]) || 0);
+    return `<div class="frow"><div class="f-top"><div class="f-main"><div class="fx"><span class="fl">${l}</span> <span class="farr">→</span> <span class="fr2">${r}</span></div>${u ? `<div class="fu">${u}</div>` : ''}</div><button class="btn small g-fdrill" data-fidx="${idx}" title="Praticar 20 cálculos">${done ? `${done}/20` : '20×'}</button></div></div>`;
+  }).join('');
+  return `<div class="sheet"><h3>Formulário e prática (20× por passo)</h3>
+    <p class="small muted">Toque em <b>20×</b> em qualquer fórmula abaixo para praticar 20 cálculos seguidos daquele passo.</p>
+    <div class="ftable">${rows}</div>
+    <div class="actions"><button class="btn" id="gForm">📋 Como usar o formulário</button><button class="btn ghost" id="gMemo">🧠 Decorar (${g.f.length} cartões)${best ? ` · melhor ${best}/${g.f.length}` : ''}</button></div>
     <div class="lbl" style="margin-top:12px">O que você aprende em cada nível</div>
     <ol class="lvguide">${g.lv.map(([goal]) => `<li>${goal}</li>`).join('')}</ol>
     ${g.real ? `<div class="real-box"><b>🌍 Onde isso é útil no mundo real:</b> ${esc(g.real)}</div>` : ''}</div>`;
@@ -421,10 +431,9 @@ function viewFormHub(filterCat = 'Todas') {
       html += `<div class="form-card">
         <div class="row" style="justify-content:space-between"><b>${r.num}) ${esc(r.title)}</b><span class="small muted">${done}/${DRILL_TOTAL}</span></div>
         <div class="fx">${r.f}</div>
-        <div class="small"><b>👀 Bater o olho:</b> ${esc(r.eye)}</div>
-        <div class="kid-box" style="margin:6px 0"><b>💡 Em palavras simples:</b> ${esc(r.kid)}</div>
-        <div class="small muted"><b>🌍 Mundo real:</b> ${esc(r.real)}</div>
-        <div class="actions" style="margin-top:8px"><button class="btn primary small in-go" data-id="${r.id}">${done > 0 && done < DRILL_TOTAL ? `Continuar (${done}/${DRILL_TOTAL})` : done >= DRILL_TOTAL ? '✓ Revisar 20×' : 'Treinar 20 questões'}</button></div>
+        <div class="small"><b>Quando usar:</b> ${esc(r.eye)}</div>
+        <div class="small muted" style="margin-top:4px"><b>🌍 Mundo real:</b> ${esc(r.real)}</div>
+        <div class="actions" style="margin-top:8px"><button class="btn primary small in-go" data-id="${r.id}">${done > 0 && done < DRILL_TOTAL ? `Continuar (${done}/${DRILL_TOTAL})` : done >= DRILL_TOTAL ? '✓ Revisar 20×' : 'Praticar 20 cálculos'}</button></div>
       </div>`;
     });
   }
@@ -460,7 +469,7 @@ function viewFormulaDrill(opts) {
   $('#app').innerHTML = `<div class="sheet margin">
     <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${esc(title)} · questão ${qIdx + 1}/${DRILL_TOTAL}</span></div>
     <div class="progressbar" style="margin:6px 0"><i style="width:${Math.round(((qIdx + 1) / DRILL_TOTAL) * 100)}%"></i></div>
-    <div class="kid-box" style="margin:8px 0"><b>Fórmula deste passo:</b><div class="eq-fit">${fl}${fr ? ` → <b>${fr}</b>` : ''}</div>${fu ? `<div class="small muted">${esc(fu)}</div>` : ''}</div>
+    <div class="help" style="margin:8px 0"><b>Fórmula em prática:</b><div class="eq-fit">${fl}${fr ? ` → <b>${fr}</b>` : ''}</div>${fu ? `<div class="small muted">${esc(fu)}</div>` : ''}</div>
     <div class="prompt">${q.html}</div>
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
     <div class="actions"><button class="btn primary" id="check">Conferir</button><button class="btn" id="help">Ajuda</button><button class="btn small" id="askAi">🤖 Professor IA</button></div>

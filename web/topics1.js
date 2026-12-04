@@ -26,11 +26,8 @@ const X = '×';
 
 // =================== MÓDULO 1 ===================
 topic({ id: 'int-soma', mod: 'm1', title: 'Somar e subtrair (do básico aos sinais)',
-  lesson: `<div class="kid-box"><b>💡 Começando do zero:</b><br>
-  <b>Somar (+)</b> é juntar: se você tem 4 e ganha 3, fica com <b>7</b>.<br>
-  <b>Subtrair (−)</b> é tirar: se você tem 8 e tira 3, sobram <b>5</b>.<br>
-  Quando aparecer <b>número negativo (−)</b> nos níveis seguintes, pense em dever/andar para trás na reta numérica: positivo (+) anda para a direita, negativo (−) anda para a esquerda.</div>
-  <p>Pense na <b>reta numérica</b>: à direita do zero ficam os positivos, à esquerda os negativos.</p>
+  lesson: `<p><b>Somar (+)</b> é juntar quantidades; <b>subtrair (−)</b> é tirar. Nos dois primeiros níveis você pratica apenas números positivos simples.</p>
+  <p>A partir do nível 3 entram os <b>números negativos</b> na <b>reta numérica</b>: à direita do zero ficam os positivos, à esquerda os negativos.</p>
   <p><b>Somar</b> um positivo = andar para a direita. <b>Somar um negativo</b> = andar para a esquerda.</p>
   <p class="rule">Regra prática (com sinais): sinais iguais → <b>some</b> e mantenha o sinal. Sinais diferentes → <b>subtraia</b> e fique com o sinal do maior (em módulo).</p>
   <p>Subtrair é somar o oposto: 5 − (−3) = 5 + 3 = 8.</p>
@@ -70,10 +67,7 @@ topic({ id: 'int-soma', mod: 'm1', title: 'Somar e subtrair (do básico aos sina
   } });
 
 topic({ id: 'int-mult', mod: 'm1', title: 'Multiplicar e dividir (da tabuada aos sinais)',
-  lesson: `<div class="kid-box"><b>💡 Começando do zero:</b><br>
-  <b>Multiplicar (×)</b> é somar o mesmo número várias vezes: <b>3 × 4</b> é 4 + 4 + 4 = <b>12</b>.<br>
-  <b>Dividir (÷)</b> é repartir em partes iguais: <b>12 ÷ 3 = 4</b> (porque 3 × 4 = 12).<br>
-  A partir do nível 3 entram os sinais: sinais iguais dão <b>+</b>, sinais diferentes dão <b>−</b>.</div>
+  lesson: `<p><b>Multiplicar (×)</b> é somar o mesmo número várias vezes (ex.: 3 × 4 = 4 + 4 + 4 = 12). <b>Dividir (÷)</b> é repartir em partes iguais (12 ÷ 3 = 4). Nos níveis 1 e 2 você pratica a tabuada e a divisão exata; depois entram os sinais.</p>
   <p class="rule">Regra de sinais: <b>(+)·(+) = +</b>, <b>(−)·(−) = +</b>, <b>(+)·(−) = −</b>, <b>(−)·(+) = −</b>. Vale igual para a divisão.</p>
   <p>Faça a conta com os números sem sinal e depois decida o sinal.</p>
   <p>Com vários fatores: <b>conte os negativos</b>. Quantidade par → resultado positivo; ímpar → negativo.</p>
@@ -113,9 +107,7 @@ topic({ id: 'int-mult', mod: 'm1', title: 'Multiplicar e dividir (da tabuada aos
   } });
 
 topic({ id: 'ordem', mod: 'm1', title: 'Expressões: ordem das operações',
-  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
-  Uma conta grande segue sempre a mesma fila: primeiro o que está dentro dos <b>parênteses ( )</b>, depois <b>potências</b>, depois <b>multiplicar e dividir</b>, e só no final <b>somar e subtrair</b>.</div>
-  <p>Uma expressão é resolvida sempre na mesma ordem:</p>
+  lesson: `<p>Uma expressão é resolvida sempre na mesma ordem:</p>
   <ol><li><b>Parênteses</b> ( ), depois colchetes [ ] e chaves { } — de dentro para fora;</li><li><b>Potências e raízes</b>;</li><li><b>Multiplicação e divisão</b> (na ordem em que aparecem, da esquerda para a direita);</li><li><b>Soma e subtração</b> (da esquerda para a direita).</li></ol>
   <p class="ex">Exemplo: 2 + 3 × 4 = 2 + 12 = <b>14</b> (não 20!). Já (2 + 3) × 4 = 5 × 4 = 20.</p>
   <p>Dica de caderno: reescreva a expressão inteira a cada passo, resolvendo <b>uma</b> operação por vez.</p>`,

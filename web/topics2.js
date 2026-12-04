@@ -121,12 +121,7 @@ const EX = sup('e', 'x');
 const byId = id => TOPICS.find(t => t.id === id);
 
 topic({ id: 'der-ideia', mod: 'm5', title: 'Derivada: a ideia (inclinação e taxa de variação)',
-  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
-  <b>Derivada</b> é só um nome chique para: <b>"o quanto alguma coisa está mudando agora?"</b>.<br>
-  • Se uma rampa é bem empinada, ela tem derivada <b>grande</b>.<br>
-  • Se o chão é reto e plano (constante), não sobe nem desce: a derivada é <b>0</b>!<br>
-  • Num carro, o velocímetro mostra a <b>derivada</b> da distância (quantos km mudam por hora).</div>
-  <p>Antes das regras, entenda <b>o que</b> a derivada calcula: <b>quanto y muda quando x anda 1</b> — a inclinação.</p>
+  lesson: `<p>Antes das regras, entenda <b>o que</b> a derivada calcula: <b>quanto y muda quando x anda 1</b> — a inclinação.</p>
   <p class="rule">Inclinação entre dois pontos: m = ${frac('Δy', 'Δx')} = ${frac('y₂ − y₁', 'x₂ − x₁')}</p>
   <p>Numa reta a inclinação é sempre a mesma. Numa curva ela muda de ponto para ponto. A <b>derivada f'(a)</b> é a inclinação da curva <b>exatamente no ponto a</b>: pegamos um segundo ponto a + h e aproximamos até ele "colar" no primeiro (h → 0).</p>
   <p class="rule">f'(a) = lim<sub>h→0</sub> ${frac('f(a + h) − f(a)', 'h')}</p>
@@ -146,12 +141,7 @@ topic({ id: 'der-ideia', mod: 'm5', title: 'Derivada: a ideia (inclinação e ta
   } });
 
 topic({ id: 'der-basicas', mod: 'm5', title: 'Derivadas básicas: constante, x e xⁿ (para decorar)',
-  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
-  Para derivar <b>xⁿ</b> (tipo x³), pense numa escadinha:<br>
-  1) O número lá de cima (3) <b>desce</b> para a frente multiplicando.<br>
-  2) Lá em cima, você <b>tira 1</b> dele (3 − 1 = 2).<br>
-  Pronto! x³ vira <b>3x²</b>. E número sozinho (como 5) não muda nada, então vira <b>0</b>!</div>
-  <p>Fazer o limite toda vez dá trabalho. Por isso existem <b>regras prontas</b>, que saem da definição e você <b>decora</b>:</p>
+  lesson: `<p>Fazer o limite toda vez dá trabalho. Por isso existem <b>regras prontas</b>, que saem da definição e você <b>decora</b>:</p>
   <table class="tb"><tr><th>função</th><th>derivada</th><th>por quê</th></tr>
   <tr><td>c (constante)</td><td>0</td><td>não varia: reta deitada</td></tr>
   <tr><td>x</td><td>1</td><td>reta y = x sobe 1 a cada 1</td></tr>
@@ -314,11 +304,7 @@ topic({ id: 'maxmin', mod: 'm5', title: 'Máximos, mínimos e otimização',
   } });
 
 topic({ id: 'int-ideia', mod: 'm5', title: 'Integral: a ideia (desfazer a derivada)',
-  lesson: `<div class="kid-box"><b>💡 Em palavras simples:</b><br>
-  Se a derivada é <b>descer</b> a escada (tirar 1 do expoente), a <b>integral</b> é <b>subir</b> de volta!<br>
-  Em vez de tirar 1, você <b>soma 1</b> no expoente e <b>divide</b> por esse número novo.<br>
-  Ex.: x² → soma 1 no 2 (vira 3) e divide por 3 → <b>x³/3</b>.</div>
-  <p>Integrar é fazer o <b>caminho de volta</b>: dada a derivada f, achar a função F que, derivada, dá f. F se chama <b>antiderivada</b> (ou primitiva).</p>
+  lesson: `<p>Integrar é fazer o <b>caminho de volta</b>: dada a derivada f, achar a função F que, derivada, dá f. F se chama <b>antiderivada</b> (ou primitiva).</p>
   <p class="rule">∫f(x) dx = F(x) + C &nbsp; significa &nbsp; F'(x) = f(x)</p>
   <p>O <b>+ C</b> existe porque constante some ao derivar: x², x² + 5 e x² − 1 têm a mesma derivada 2x.</p>
   <table class="tb"><tr><th>derivada (ida)</th><th>integral (volta)</th></tr>

@@ -82,9 +82,7 @@ function offlineTutorReply(userMsg, ctx) {
     return `Olá! Estou aqui para te ajudar do zero, sem pressa.\n\nEscolha qualquer tópico ou o **Formulário de Cálculo** e, quando estiver numa questão, me chame que eu te explico passo a passo como se fosse a primeira vez.${realLine}`;
   }
   if (q.includes('simples') || q.includes('zero') || q.includes('leigo') || q.includes('entendi')) {
-    const kidPart = ctx.kid
-      ? `💡 **Explicação bem simples:**\n${ctx.kid}`
-      : `💡 **Vamos bem devagar, passo a passo:**\nOlhe para a questão: *${ctx.question}*.\nNão tente fazer tudo de cabeça! Quebre em pedacinhos pequenos, um sinal ou número de cada vez.`;
+    const kidPart = `**Passo a passo do zero:**\nOlhe para a questão: *${ctx.question}*.\nQuebre em partes menores, uma operação ou substituição por vez.`;
     const step1 = ctx.steps && ctx.steps.length ? `\n\n👣 **1º passo:** ${ctx.steps[0]}` : '';
     return `${kidPart}${step1}${realLine}`;
   }
@@ -99,10 +97,10 @@ function offlineTutorReply(userMsg, ctx) {
   if (q.includes('errei') || q.includes('errado') || q.includes('por que')) {
     const typedMsg = ctx.typed ? `Você escreveu **${ctx.typed}**. ` : '';
     const stepsText = ctx.steps && ctx.steps.length ? `\n\nConfira o caminho passo a passo:\n${ctx.steps.map((s, k) => `${k + 1}. ${s}`).join('\n')}` : '';
-    return `💡 ${typedMsg}Errar faz parte de aprender — é assim que o cérebro fixa!${stepsText}${realLine}`;
+    return `${typedMsg}Confira o caminho passo a passo:${stepsText}${realLine}`;
   }
   // Dica / 1º passo padrão
-  const hintMsg = ctx.hint ? `💡 **Dica:** ${ctx.hint}\n` : '';
+  const hintMsg = ctx.hint ? `**Dica:** ${ctx.hint}\n` : '';
   const stepsMsg = ctx.steps && ctx.steps.length ? `\n👣 **Passo a passo:**\n${ctx.steps.map((s, k) => `${k + 1}. ${s}`).join('\n')}` : '';
   return `${hintMsg}${stepsMsg}${realLine}`;
 }
@@ -183,7 +181,7 @@ function renderTutorModal() {
     </div>
     <div class="small muted" style="margin-bottom:6px">Tópico: <b>${esc(ctx.topic)}</b></div>
     <div class="ai-chips">
-      <button class="btn small" data-q="Me explica do zero, de forma bem simples">💡 Explicar do zero</button>
+      <button class="btn small" data-q="Me explica do zero, passo a passo">Explicar do zero</button>
       <button class="btn small" data-q="Como bater o olho e saber qual regra usar?">👀 Qual regra usar?</button>
       <button class="btn small" data-q="Travei! Qual é o 1º passo para resolver?">🧭 Travei (1º passo)</button>
       <button class="btn small" data-q="Por que errei ou como conferir?">🔍 Conferir / Por que errei</button>
