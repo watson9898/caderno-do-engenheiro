@@ -192,3 +192,12 @@ textarea.ruled { width: 100%; border: 1.5px solid var(--line); border-radius: 4p
 .step-item { font-family: var(--serif); font-size: 16px; padding: 4px 0; border-bottom: 1px dashed var(--grid2); }
 .vis-ctrl { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .vis-ctrl input[type=range] { width: 100%; accent-color: var(--ink); }
+.q-ask { font-size: 15.5px; font-weight: 600; margin: 10px 0 2px; color: var(--ink); }
+.teach-box { margin: 8px 0; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--soft); padding: 8px 10px; }
+.teach-box summary { cursor: pointer; font-weight: 700; font-size: 15px; list-style: none; }
+.teach-box summary::-webkit-details-marker { display: none; }
+.teach-body { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--ink2); }
+.teach-steps { margin: 6px 0; padding-left: 20px; font-size: 14.5px; }
+.teach-steps li { margin: 3px 0; }
+.teach-form { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--grid2); }
+.tf-row { font-family: var(--serif); font-size: 15.5px; margin: 3px 0; overflow-x: auto; }

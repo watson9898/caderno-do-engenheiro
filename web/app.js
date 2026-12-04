@@ -1,7 +1,7 @@
 // ===== Caderno do Engenheiro — interface =====
 'use strict';
 const KEY = 'cadernoEng.v1';
-const APP_VER = 'v1.6';
+const APP_VER = 'v1.7';
 const NEED = 8;            // acertos para concluir um nível
 const LEVELS = 5;
 const UNLOCK_AT = 2;       // nível do tópico anterior que libera o próximo
@@ -127,6 +127,59 @@ function viewTopic(i, readOnly) {
   };
 }
 
+// Instrução explícita do que fazer para tópicos cujo enunciado é só a expressão matemática
+const TASK_ASK = {
+  'int-soma': 'Calcule o resultado da soma ou subtração abaixo:',
+  'int-mult': 'Calcule o resultado da multiplicação ou divisão abaixo:',
+  'ordem': 'Calcule o valor da expressão respeitando a ordem das operações:',
+  'frac-soma': 'Calcule a operação com frações e simplifique o resultado:',
+  'frac-mult': 'Calcule a operação com frações e simplifique o resultado:',
+  'potencias': 'Calcule o valor da potência abaixo:',
+  'raizes': 'Calcule ou simplifique a raiz abaixo:',
+  'eq1': 'Resolva a equação para encontrar o valor de x:',
+  'expo': 'Encontre o valor de x na equação exponencial:',
+  'log-def': 'Calcule o logaritmo (a que expoente a base deve ser elevada?):',
+  'log-prop': 'Aplique as propriedades de logaritmos para calcular:',
+  'trig': 'Calcule o valor trigonométrico pedido:',
+  'matriz': 'Calcule a operação entre matrizes e preencha cada posição:',
+  'determ': 'Calcule o determinante da matriz abaixo:',
+  'lim1': 'Calcule o limite abaixo:',
+  'lim00': 'Simplifique a indeterminação 0/0 e calcule o limite:',
+  'liminf': 'Calcule o limite no infinito abaixo:',
+  'int-ideia': 'Encontre a antiderivada (integral indefinida):',
+  'int-pot': 'Calcule a integral indefinida (não precisa escrever + C):',
+  'int-tab': 'Calcule a integral usando a tabela (sem + C):',
+  'int-def': 'Calcule o valor numérico da integral definida:',
+  'int-subst': 'Resolva a integral por substituição (sem + C):',
+  'int-partes': 'Resolva a integral por partes (sem + C):',
+  'int-dupla': 'Calcule a integral dupla (integre primeiro de dentro para fora):',
+  'cpx1': 'Calcule a operação com números complexos:',
+  'cpx2': 'Calcule o módulo, fase ou conversão do número complexo:',
+  'laplace': 'Calcule a Transformada de Laplace F(s):',
+  'laplace-inv': 'Calcule a Transformada Inversa de Laplace f(t):'
+};
+function taskAskHtml(t, q) {
+  const txt = stripTags(q.html);
+  // Se o enunciado já começa com verbo/pergunta clara, não repete
+  if (/^(Calcule|Resolva|Derive|Integre|Simplifique|Desenvolva|Encontre|Qual|Quais|Quanto|Observe|Desenhe|Converta|Some|Substituição|Sendo|Um sinal|Área|Distância|Inclinação|Reta|Ponto|Pontos|Energia|Potência|Coeficiente|Mesma)/i.test(txt)) return '';
+  const ask = TASK_ASK[t.id];
+  return ask ? `<div class="q-ask">${esc(ask)}</div>` : '';
+}
+function teachBoxHtml(t, L, openByDefault) {
+  const g = GUIA[t.id]; if (!g) return '';
+  const [goal, steps] = g.lv[L - 1];
+  const fPreview = g.f.slice(0, 4).map(([l, r, u]) => `<div class="tf-row"><span><b>${l}</b> → ${r}</span>${u ? ` <span class="small muted">(${u})</span>` : ''}</div>`).join('');
+  return `<details class="teach-box" ${openByDefault ? 'open' : ''}>
+    <summary>📖 Como fazer esta questão <span class="small muted">(toque para abrir/fechar · não tira ponto)</span></summary>
+    <div class="teach-body">
+      <div class="small"><b>O que você precisa fazer:</b> ${goal}</div>
+      <ol class="teach-steps">${steps.split('|').map(s => `<li>${s}</li>`).join('')}</ol>
+      ${fPreview ? `<div class="teach-form"><div class="small muted"><b>Fórmulas deste tópico:</b></div>${fPreview}</div>` : ''}
+      <div class="actions" style="margin-top:8px"><button class="btn small" id="exLike">📘 Ver exemplo resolvido parecido</button></div>
+    </div>
+  </details>`;
+}
+
 // ---------- tela: prática ----------
 let cur = null;   // questão atual
 function viewPractice(i, L, mode) {
@@ -144,7 +197,8 @@ function viewPractice(i, L, mode) {
   const existing = S.notes.q.find(x => x.id === qid);
   $('#app').innerHTML = `<div class="sheet margin">
     <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${i + 1}. ${esc(t.title)} · nível ${L}${prova ? ' · PROVA' : ''}</span>${ptsHtml}</div>
-    ${!prova && GUIA[t.id] ? `<div class="goal small muted">Objetivo do nível ${L}: ${GUIA[t.id].lv[L - 1][0]}</div>` : ''}
+    ${!prova ? teachBoxHtml(t, L, n < 2) : ''}
+    ${taskAskHtml(t, q)}
     <div class="prompt">${q.html}</div>
     ${q.graph && q.ans.t !== 'draw' ? '<div class="plotwrap"><canvas class="plot" id="gPlot" width="520" height="520"></canvas></div>' : ''}
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
@@ -159,6 +213,15 @@ function viewPractice(i, L, mode) {
   renderAnswer(q.ans, q);
   $('#check').onclick = check;
   if (!prova && GUIA[t.id]) { $('#start').onclick = () => openStart(t, L); $('#form').onclick = () => openForm(t); $('#memo').onclick = () => openMemo(t); }
+  if (!prova && $('#exLike')) $('#exLike').onclick = () => {
+    const ex = t.gen(L, makeRng(((Date.now() ^ 0x9e3779b9) >>> 0)));
+    openModal(`<h3>📘 Exemplo resolvido parecido</h3><div class="small muted">Veja como resolver este tipo de questão (com outros números) e depois faça a sua:</div>
+      ${taskAskHtml(t, ex)}<div class="prompt">${ex.html}</div>
+      ${ex.graph || ex.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
+      <div class="help"><b>Resolução passo a passo:</b><ol>${ex.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>
+      <div class="actions"><button class="btn primary" onclick="closeModal()">Voltar e fazer a minha</button></div>`);
+    if (ex.graph || ex.ans.t === 'draw') { const pl = new Plot($('#exPlot'), (ex.graph || ex.ans).view, false); (ex.graph ? ex.graph.fns : []).forEach(f => pl.fns.push(f)); if (ex.ans.t === 'draw') pl.answer = ex.ans.f; pl.draw(); }
+  };
   if (!prova && $('#askAi')) $('#askAi').onclick = () => openTutor();
   if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h3>${esc(t.title)}</h3><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
   const qn = $('#qnote'); let tmr; qn.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => saveQNote(qn.value), 400); };
@@ -497,7 +560,7 @@ function viewFormulaDrill(opts) {
   $('#app').innerHTML = `<div class="sheet margin">
     <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${esc(title)} · questão ${qIdx + 1}/${DRILL_TOTAL}</span></div>
     <div class="progressbar" style="margin:6px 0"><i style="width:${Math.round(((qIdx + 1) / DRILL_TOTAL) * 100)}%"></i></div>
-    <div class="help" style="margin:8px 0"><b>Fórmula em prática:</b><div class="eq-fit">${fl}${fr ? ` → <b>${fr}</b>` : ''}</div>${fu ? `<div class="small muted">${esc(fu)}</div>` : ''}</div>
+    <div class="help" style="margin:8px 0"><b>Fórmula em prática:</b><div class="eq-fit">${fl}${fr ? ` → <b>${fr}</b>` : ''}</div>${fu ? `<div class="small muted">${esc(fu)}</div>` : ''}<div class="actions" style="margin-top:6px"><button class="btn small" id="dExLike">📘 Ver exemplo resolvido parecido</button></div></div>
     <div class="prompt">${q.html}</div>
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
     <div class="actions"><button class="btn primary" id="check">Conferir</button><button class="btn" id="help">Ajuda</button><button class="btn small" id="askAi">🤖 Professor IA</button></div>
@@ -509,6 +572,11 @@ function viewFormulaDrill(opts) {
   renderAnswer(q.ans, q);
   $('#help').onclick = help;
   $('#askAi').onclick = () => openTutor();
+  $('#dExLike').onclick = () => {
+    const exR = makeRng(((Date.now() ^ 0x51f15e) >>> 0));
+    const ex = rule ? rule.gen(qIdx, exR) : genTopicFormDrill(opts.t, opts.rowIdx, qIdx, exR);
+    openModal(`<h3>📘 Exemplo resolvido parecido</h3><div class="prompt">${ex.html}</div><div class="help"><b>Resolução passo a passo:</b><ol>${ex.steps.map(s => `<li>${s}</li>`).join('')}</ol></div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar e fazer a minha</button></div>`);
+  };
   $('#check').onclick = () => {
     if (cur.done) {
       const nextIdx = qIdx + 1;
