@@ -18,25 +18,26 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip-link" href="#app">Ir para o conteúdo</a>
 <header id="topbar">
   <button id="btnHome" class="tb-btn" title="Sumário" aria-label="Sumário">☰</button>
-  <div class="brand"><span class="brand-t">Caderno do Engenheiro <span id="appVer" class="ver">v2.1</span></span><span id="who" class="brand-s"></span></div>
+  <div class="brand"><span class="brand-t">Caderno do Engenheiro <span id="appVer" class="ver">v2.2</span></span><span id="who" class="brand-s"></span></div>
   <button id="btnTutor" class="tb-btn" title="Professor IA (Apoio)" aria-label="Professor IA">🤖</button>
   <button id="btnTheme" class="tb-btn" title="Trocar papel claro/escuro" aria-label="Tema">◐</button>
   <button id="btnNotes" class="tb-btn tb-notes" title="Anotações" aria-label="Anotações">✎ <span>Anotações</span></button>
 </header>
-<main id="app"></main>
-<aside id="notes" class="drawer" aria-hidden="true">
+<main id="app" tabindex="-1"></main>
+<aside id="notes" class="drawer" role="region" aria-label="Minhas anotações" aria-hidden="true" inert>
   <div class="drawer-h"><b>✎ Minhas anotações</b><button id="btnNotesClose" class="tb-btn" aria-label="Fechar">✕</button></div>
   <div class="drawer-b">
-    <label class="lbl">Caderno geral (fórmulas, dúvidas, resumos)</label>
+    <label class="lbl" for="notesGeral">Caderno geral (fórmulas, dúvidas, resumos)</label>
     <textarea id="notesGeral" class="ruled" rows="10" placeholder="Escreva aqui o que quiser guardar…"></textarea>
-    <div class="lbl" style="margin-top:14px">Anotações das questões</div>
+    <label class="lbl" for="notesSearch" style="margin-top:14px">Anotações das questões</label>
     <input id="notesSearch" class="search" placeholder="Buscar nas anotações…">
     <div id="notesList"></div>
   </div>
 </aside>
-<div id="modal" class="modal hidden"><div class="modal-c" id="modalC"></div></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Janela"><div class="modal-c" id="modalC" tabindex="-1"></div></div>
 <script src="math.js"></script>
 <script src="topics1.js"></script>
 <script src="topics2.js"></script>

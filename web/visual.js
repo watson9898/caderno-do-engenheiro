@@ -27,7 +27,7 @@ function viewVisualLab(initialTab = 'der') {
     const list = VIS_FNS[tab];
     const item = list[fnIdx];
     $('#app').innerHTML = `<div class="sheet margin">
-      <div class="qhead"><button class="btn small ghost" id="vBack">←</button><h2 style="margin:0;flex:1">Laboratório Visual de Cálculo</h2></div>
+      <div class="qhead"><button class="btn small ghost" id="vBack" aria-label="Voltar">←</button><h1 class="qtitle" style="flex:1">Laboratório Visual de Cálculo</h1></div>
       <p class="small muted">${tab === 'der'
         ? 'Arraste o ponto ou o controle deslizante para ver a reta tangente e a derivada f\'(x₀) mudarem ao vivo.'
         : 'Ajuste os limites a e b e o número de retângulos para ver como a soma das áreas converge para a integral exata.'}</p>
@@ -58,17 +58,17 @@ function viewVisualLab(initialTab = 'der') {
       const lo = item.name.includes('ln') ? 0.2 : item.view.x0 + 0.5;
       const hi = item.view.x1 - 0.5;
       x0 = Math.max(lo, Math.min(hi, x0));
-      ctrl.innerHTML = `<label class="lbl">Posição x₀ = <b id="vX0Lab">${fmtN(x0)}</b></label>
+      ctrl.innerHTML = `<label class="lbl" for="vX0">Posição x₀ = <b id="vX0Lab">${fmtN(x0)}</b></label>
         <input type="range" id="vX0" min="${lo}" max="${hi}" step="0.1" value="${x0}">`;
       $('#vX0').oninput = e => { x0 = parseFloat(e.target.value); $('#vX0Lab').textContent = fmtN(x0); draw(); };
     } else {
       const lo = item.view.x0 + 0.2, hi = item.view.x1 - 0.2;
       ctrl.innerHTML = `
-        <label class="lbl">Limite inferior a = <b id="vALab">${fmtN(a)}</b></label>
+        <label class="lbl" for="vA">Limite inferior a = <b id="vALab">${fmtN(a)}</b></label>
         <input type="range" id="vA" min="${lo}" max="${hi}" step="0.1" value="${a}">
-        <label class="lbl">Limite superior b = <b id="vBLab">${fmtN(b)}</b></label>
+        <label class="lbl" for="vB">Limite superior b = <b id="vBLab">${fmtN(b)}</b></label>
         <input type="range" id="vB" min="${lo}" max="${hi}" step="0.1" value="${b}">
-        <label class="lbl">Retângulos (soma de Riemann) n = <b id="vNLab">${rects}</b></label>
+        <label class="lbl" for="vN">Retângulos (soma de Riemann) n = <b id="vNLab">${rects}</b></label>
         <input type="range" id="vN" min="2" max="60" step="1" value="${rects}">`;
       $('#vA').oninput = e => { a = parseFloat(e.target.value); $('#vALab').textContent = fmtN(a); draw(); };
       $('#vB').oninput = e => { b = parseFloat(e.target.value); $('#vBLab').textContent = fmtN(b); draw(); };

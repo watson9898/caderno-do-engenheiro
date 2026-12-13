@@ -176,8 +176,8 @@ function renderTutorModal() {
   ).join('');
   openModal(`
     <div class="ai-head">
-      <h3>🤖 Professor IA · Apoio</h3>
-      <button class="btn small ghost" id="aiCfg" title="Configurar chave Gemini">⚙ IA</button>
+      <h2>🤖 Professor IA · Apoio</h2>
+      <button class="btn small ghost" id="aiCfg" title="Configurar chave Gemini" aria-label="Configurar chave Gemini">⚙ IA</button>
     </div>
     <div class="small muted" style="margin-bottom:6px">Tópico: <b>${esc(ctx.topic)}</b></div>
     <div class="ai-chips">
@@ -189,7 +189,7 @@ function renderTutorModal() {
     </div>
     <div class="ai-log" id="aiLog">${msgs}</div>
     <div class="ai-input-row">
-      <input id="aiIn" class="search" style="margin:0;flex:1" placeholder="Pergunte sua dúvida aqui…">
+      <input id="aiIn" class="search" style="margin:0;flex:1" aria-label="Pergunte sua dúvida aqui" placeholder="Pergunte sua dúvida aqui…">
       <button class="btn primary small" id="aiSend">Enviar</button>
     </div>
     <div class="actions" style="margin-top:8px"><button class="btn ghost small" onclick="closeModal()">Voltar ao caderno</button></div>
@@ -215,7 +215,7 @@ async function sendTutorMsg(text) {
 function openTutorConfig() {
   const curKey = getAiKey();
   openModal(`
-    <h3>⚙ Configurar Professor IA</h3>
+    <h2>⚙ Configurar Professor IA</h2>
     <p class="small">O aplicativo já funciona offline com apoio integrado. Se quiser respostas livres ainda mais completas usando a API do Google Gemini no celular/PC, cole sua chave abaixo (ela fica salva só no seu aparelho).</p>
     <label class="lbl" for="aiKeyIn">Chave Gemini API (opcional)</label>
     <input id="aiKeyIn" class="search" type="password" placeholder="AIza..." value="${esc(curKey)}">

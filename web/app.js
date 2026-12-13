@@ -62,7 +62,9 @@ function viewWelcome() {
 function viewHome() {
   const done = totalDone(), max = TOPICS.length * LEVELS; const pct = Math.round(done / max * 100);
   const mk = countMarks('');
-  let html = `<div class="sheet margin"><h2>Olá, ${esc(S.name)}!</h2>
+  const lastIdx = S.last ? tIndex(S.last.id) : -1;
+  const lastTopic = lastIdx >= 0 ? TOPICS[lastIdx] : null;
+  let html = `<div class="sheet margin"><h1 class="page-h">Olá, ${esc(S.name)}!</h1>
     <div class="row small muted" style="margin-bottom:6px">Caderno aberto por temas · ${done} de ${max} níveis praticados (${pct}%)</div>
     <div class="progressbar"><i style="width:${pct}%"></i></div>
     <div style="margin-top:8px">
@@ -71,7 +73,7 @@ function viewHome() {
       <span class="stat">${dotHtml('r')} Não entendi <b>${mk.r}</b></span>
       <span class="stat">acertos <b>${S.stats.ok}</b></span>
     </div>
-    <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · ${LV_NAMES[(S.last.lv || 1) - 1]}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
+    <div class="actions">${lastTopic ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(lastTopic.title)} · ${LV_NAMES[(S.last.lv || 1) - 1]}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
     <button class="btn" id="aiHomeBtn">🤖 Professor IA</button>
     <button class="btn ghost" id="how">Como funciona</button></div></div>`;
   for (const m of MODULES) {
@@ -92,11 +94,11 @@ function viewHome() {
   }
   $('#app').innerHTML = html;
   document.querySelectorAll('.topic[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
-  $('#cont').onclick = () => { if (S.last) { const i = tIndex(S.last.id); go(viewTopic, i); go(viewPractice, i, S.last.lv); } else go(viewTopic, 0); };
+  $('#cont').onclick = () => { if (lastTopic) { go(viewTopic, lastIdx); go(viewPractice, lastIdx, S.last.lv); } else go(viewTopic, 0); };
   if ($('#formHubBtn')) $('#formHubBtn').onclick = () => go(viewFormHub);
   if ($('#visLabBtn')) $('#visLabBtn').onclick = () => go(viewVisualLab, 'der');
   $('#aiHomeBtn').onclick = () => openTutor();
-  $('#how').onclick = () => openModal(`<h3>Como funciona</h3><ol class="small">
+  $('#how').onclick = () => openModal(`<h2>Como funciona</h2><ol class="small">
     <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
     <li>Concluindo o <b>nível ${UNLOCK_AT}</b> de um tópico, o próximo tópico é liberado.</li>
     <li>As questões são geradas na hora — são <b>milhares</b>, nunca acabam.</li>
@@ -113,7 +115,7 @@ function viewHome() {
 
 function lockedModal(i) {
   const t = TOPICS[i], prev = TOPICS[i - 1];
-  openModal(`<h3>🔒 ${esc(t.title)}</h3><p>Para liberar, conclua o nível ${UNLOCK_AT} de <b>${esc(prev.title)}</b>.</p>
+  openModal(`<h2>🔒 ${esc(t.title)}</h2><p>Para liberar, conclua o nível ${UNLOCK_AT} de <b>${esc(prev.title)}</b>.</p>
     <p class="small muted">Já domina este assunto? Faça a prova de nivelamento: 5 questões do nível 3, sem ajuda. Acertando 4, o tópico é liberado direto no nível 3.</p>
     <div class="actions"><button class="btn primary" id="mTest">Fazer a prova</button><button class="btn" id="mLesson">Só ler a lição</button><button class="btn ghost" onclick="closeModal()">Voltar</button></div>`);
   $('#mTest').onclick = () => { closeModal(); go(viewPractice, i, 3, 'prova'); };
@@ -128,10 +130,10 @@ function viewTopic(i, readOnly) {
     const done = L <= p.lv;
     lv += `<button class="btn ${L === Math.min(p.lv + 1, LEVELS) ? 'primary' : ''}" data-l="${L}">${done ? '✓ ' : ''}${L} · ${LV_NAMES[L - 1]}</button>`;
   }
-  $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Capítulo ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h2>${esc(t.title)}</h2>
+  $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Capítulo ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h1 class="page-h">${esc(t.title)}</h1>
     <div class="lesson">${t.lesson}</div></div>
     ${guideSheet(t)}
-    <div class="sheet"><h3>Lista de exercícios (do Fácil ao Avançado)</h3><p class="small muted">Todos os níveis estão abertos para você estudar como um livro. Suas respostas e marcações ficam salvas.</p>
+    <div class="sheet"><h2>Lista de exercícios (do Fácil ao Avançado)</h2><p class="small muted">Todos os níveis estão abertos para você estudar como um livro. Suas respostas e marcações ficam salvas.</p>
     <div class="levels" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${lv}</div>
     <div class="actions"><button class="btn ghost" id="exemplo">Ver um exemplo resolvido</button>${t.mod === 'm5' ? '<button class="btn ghost" id="visTopic">📈 Laboratório visual</button>' : ''}<button class="btn ghost" id="voltar">← Sumário</button></div></div>`;
   document.querySelectorAll('.levels .btn').forEach(b => b.onclick = () => go(viewPractice, i, +b.dataset.l));
@@ -141,7 +143,7 @@ function viewTopic(i, readOnly) {
   document.querySelectorAll('.g-fdrill').forEach(b => b.onclick = () => go(viewFormulaDrill, { kind: 'topic', t, rowIdx: +b.dataset.fidx }));
   $('#exemplo').onclick = () => {
     const q = t.gen(Math.max(1, Math.min(p.lv + 1, LEVELS)), makeRng(Date.now() >>> 0));
-    openModal(`<h3>Exemplo resolvido</h3><div class="prompt">${q.html}</div>${q.graph || q.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
+    openModal(`<h2>Exemplo resolvido</h2><div class="prompt">${q.html}</div>${q.graph || q.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
       <div class="help"><b>Resolução:</b><ol>${q.steps.map(s => `<li>${s}</li>`).join('')}</ol></div><div class="actions"><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
     if (q.graph || q.ans.t === 'draw') { const pl = new Plot($('#exPlot'), (q.graph || q.ans).view, false); (q.graph ? q.graph.fns : []).forEach(f => pl.fns.push(f)); if (q.ans.t === 'draw') pl.answer = q.ans.f; pl.draw(); }
   };
@@ -288,7 +290,7 @@ function viewPractice(i, L, mode) {
   const existing = S.notes.q.find(x => x.id === qid);
   const stCur = qStat(qid);
   $('#app').innerHTML = `<div class="sheet margin">
-    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${i + 1}. ${esc(t.title)} · nível ${L}</span>${ptsHtml}</div>
+    <div class="qhead"><button class="btn small ghost" id="bk" aria-label="Voltar">←</button><h1 class="qtitle t">${i + 1}. ${esc(t.title)} · nível ${L}</h1>${ptsHtml}</div>
     ${!prova ? `<div class="qnav">
       <button class="btn small" id="prevQ" ${n <= 0 ? 'disabled' : ''}>◀ Anterior</button>
       <button class="btn small ghost qnav-mid" id="listQ">☰ Lista · ${dotHtml(stCur && stCur.mark)} Q${n + 1}/${Math.max(NEED, n + 1)}</button>
@@ -302,7 +304,7 @@ function viewPractice(i, L, mode) {
     <div class="actions"><button class="btn primary" id="check">Conferir</button>${prova ? '' : '<button class="btn" id="help">Ajuda / Passo a passo</button><button class="btn ghost" id="lesson">Lição</button>'}</div>
     ${prova ? '' : `<div class="actions guide-act">${GUIA[t.id] ? '<button class="btn small" id="start">🧭 Por onde começar?</button><button class="btn small" id="form">📋 Formulário</button><button class="btn small ghost" id="memo">🧠 Decorar</button>' : ''}<button class="btn small" id="askAi">🤖 Professor IA</button></div>`}
     ${!prova ? markBarHtml(qid) : ''}
-    <div id="fb"></div><div id="helpbox"></div></div>
+    <div id="fb" role="status" aria-live="polite"></div><div id="helpbox"></div></div>
     <div class="sheet"><label class="lbl" for="qnote">Como cheguei nesta resposta (anotação da questão)</label>
     <textarea id="qnote" class="ruled" rows="4" placeholder="Escreva seu raciocínio, a fórmula usada, onde errou…">${esc(existing ? existing.note : '')}</textarea>
     <div class="actions"><button class="btn small ghost" id="scrBtn">✍ Rascunho à mão</button>${!prova && ['num', 'frac', 'expr', 'guided'].includes(q.ans.t) ? '<button class="btn small ghost" id="stepBtn">≡ Conferir passo</button>' : ''}</div><div id="stepBox"></div><div id="scr"></div></div>`;
@@ -320,7 +322,7 @@ function viewPractice(i, L, mode) {
   if (!prova && GUIA[t.id]) { $('#start').onclick = () => openStart(t, L); $('#form').onclick = () => openForm(t); $('#memo').onclick = () => openMemo(t); }
   if (!prova && $('#exLike')) $('#exLike').onclick = () => {
     const ex = t.gen(L, makeRng(((Date.now() ^ 0x9e3779b9) >>> 0)));
-    openModal(`<h3>📘 Exemplo resolvido parecido</h3><div class="small muted">Veja como resolver este tipo de questão (com outros números) e depois faça a sua:</div>
+    openModal(`<h2>📘 Exemplo resolvido parecido</h2><div class="small muted">Veja como resolver este tipo de questão (com outros números) e depois faça a sua:</div>
       ${taskAskHtml(t, ex)}<div class="prompt">${ex.html}</div>
       ${ex.graph || ex.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
       <div class="help"><b>Resolução passo a passo:</b><ol>${ex.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>
@@ -328,7 +330,7 @@ function viewPractice(i, L, mode) {
     if (ex.graph || ex.ans.t === 'draw') { const pl = new Plot($('#exPlot'), (ex.graph || ex.ans).view, false); (ex.graph ? ex.graph.fns : []).forEach(f => pl.fns.push(f)); if (ex.ans.t === 'draw') pl.answer = ex.ans.f; pl.draw(); }
   };
   if (!prova && $('#askAi')) $('#askAi').onclick = () => openTutor();
-  if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h3>${esc(t.title)}</h3><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
+  if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h2>${esc(t.title)}</h2><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
   const qn = $('#qnote'); let tmr; qn.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => saveQNote(qn.value), 400); };
   $('#scrBtn').onclick = toggleScratch;
   if ($('#stepBtn')) $('#stepBtn').onclick = toggleStepCheck;
@@ -343,7 +345,7 @@ function saveQNote(text) {
 
 // ---------- campos de resposta ----------
 let lastInput = null;
-function cellInput(cls = '', ph = '') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none" placeholder="${ph}">`; }
+function cellInput(cls = '', ph = '', label = 'Resposta') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none" placeholder="${esc(ph)}" aria-label="${esc(label)}">`; }
 function buildKeysHtml(a, cellCount) {
   const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   let syms = [];
@@ -361,22 +363,22 @@ function buildKeysHtml(a, cellCount) {
     syms = ['−', '+', '/', ',', '√(', 'π', 'e', '(', ')', '^'];
   }
   const btn = k => `<button type="button" data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k === 'a/b' ? 'ᵃ⁄ᵦ' : k}</button>`;
-  const nextBtn = cellCount > 1 ? '<button type="button" class="k-wide" data-k="⇥" title="Próximo campo">⇥ Próx</button>' : '';
-  return `<div class="keys keys-num">${digits.map(btn).join('')}<button type="button" class="k-del" data-k="⌫" title="Apagar">⌫</button>${nextBtn}</div>`
+  const nextBtn = cellCount > 1 ? '<button type="button" class="k-wide" data-k="⇥" title="Próximo campo" aria-label="Próximo campo">⇥ Próx</button>' : '';
+  return `<div class="keys keys-num">${digits.map(btn).join('')}<button type="button" class="k-del" data-k="⌫" title="Apagar" aria-label="Apagar">⌫</button>${nextBtn}</div>`
     + `<div class="keys keys-sym">${syms.map(btn).join('')}</div>`;
 }
 function renderAnswer(a, q) {
   const box = $('#ans'); let h = '';
   let cellCount = 1;
-  if (a.t === 'num') h = `<span class="field">${a.lab || 'R ='} ${cellInput()}</span>`;
-  else if (a.t === 'frac') { cellCount = 2; h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num')}<span class="bar"></span>${cellInput('', 'den')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`; }
-  else if (a.t === 'fields') { cellCount = a.f.length; h = a.f.map(f => `<span class="field">${f.lab} ${cellInput()}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : ''); }
-  else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`)}<div class="math-live" id="pv"><span class="small muted">Prévia visual da equação</span></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
+  if (a.t === 'num') h = `<span class="field">${a.lab || 'R ='} ${cellInput('', '', stripTags(a.lab || 'Resposta numérica'))}</span>`;
+  else if (a.t === 'frac') { cellCount = 2; h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num', 'Numerador')}<span class="bar"></span>${cellInput('', 'den', 'Denominador')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`; }
+  else if (a.t === 'fields') { cellCount = a.f.length; h = a.f.map(f => `<span class="field">${f.lab} ${cellInput('', '', stripTags(f.lab || 'Valor'))}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : ''); }
+  else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`, stripTags(a.lab || `Expressão em ${vs}`))}<div class="math-live" id="pv"><span class="small muted">Prévia visual da equação</span></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
   else if (a.t === 'guided') {
     cellCount = a.s.length;
-    h = `<div class="guided-list">${a.s.map((st, idx) => `<div class="guided-row"><span class="glab">${st.lab}</span>${cellInput('', 'expressão ou número')}</div>`).join('')}</div><div class="math-live" id="pv"><span class="small muted">Prévia visual do campo atual</span></div>`;
+    h = `<div class="guided-list">${a.s.map(st => `<div class="guided-row"><span class="glab">${st.lab}</span>${cellInput('', 'expressão ou número', stripTags(st.lab || 'Passo da fórmula'))}</div>`).join('')}</div><div class="math-live" id="pv"><span class="small muted">Prévia visual do campo atual</span></div>`;
   }
-  else if (a.t === 'mat') { cellCount = a.r * a.c; h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, () => cellInput()).join('')}</div>`; }
+  else if (a.t === 'mat') { cellCount = a.r * a.c; h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, (_, k) => cellInput('', '', `Elemento linha ${Math.floor(k / a.c) + 1}, coluna ${(k % a.c) + 1}`)).join('')}</div>`; }
   else if (a.t === 'choice') h = `<div class="choices">${a.o.map((o, k) => `<button class="choice" data-k="${k}">${o}</button>`).join('')}</div>`;
   else if (a.t === 'draw') h = `<div class="tv-hud" id="tvHud"><span>Mira: toque ou arraste no gráfico</span><span id="tvCoords">x = 0 · y = 0</span></div>
     <canvas class="plot" id="dPlot" width="520" height="520" style="border-radius:0 0 4px 4px"></canvas>
@@ -385,9 +387,9 @@ function renderAnswer(a, q) {
       <button class="btn small" data-tool="line">／ Reta (2 pts)</button>
       <button class="btn small" data-tool="pen">✎ Livre</button>
       <button class="btn small" data-tool="pan">✋ Mover</button>
-      <button class="btn small" id="zIn" title="Aproximar">+</button>
-      <button class="btn small" id="zOut" title="Afastar">−</button>
-      <button class="btn small" id="zReset" title="Centralizar">⌖</button>
+      <button class="btn small" id="zIn" title="Aproximar" aria-label="Aproximar gráfico">+</button>
+      <button class="btn small" id="zOut" title="Afastar" aria-label="Afastar gráfico">−</button>
+      <button class="btn small" id="zReset" title="Centralizar" aria-label="Centralizar gráfico">⌖</button>
       <button class="btn small" id="undo">↶ Desfazer</button>
       <button class="btn small" id="clr">Limpar</button>
     </div>
@@ -593,7 +595,7 @@ function guideSheet(t) {
     const done = Math.min(DRILL_TOTAL, (S.fdrill && S.fdrill[`topic:${t.id}:${idx}`]) || 0);
     return `<div class="frow"><div class="f-top"><div class="f-main"><div class="fx"><span class="fl">${l}</span> <span class="farr">→</span> <span class="fr2">${r}</span></div>${u ? `<div class="fu">${u}</div>` : ''}</div><button class="btn small g-fdrill" data-fidx="${idx}" title="Praticar 20 cálculos">${done ? `${done}/20` : '20×'}</button></div></div>`;
   }).join('');
-  return `<div class="sheet"><h3>Formulário e prática (20× por passo)</h3>
+  return `<div class="sheet"><h2>Formulário e prática (20× por passo)</h2>
     <p class="small muted">Toque em <b>20×</b> em qualquer fórmula abaixo para praticar 20 cálculos seguidos daquele passo.</p>
     <div class="ftable">${rows}</div>
     <div class="actions"><button class="btn" id="gForm">📋 Como usar o formulário</button><button class="btn ghost" id="gMemo">🧠 Decorar (${g.f.length} cartões)${best ? ` · melhor ${best}/${g.f.length}` : ''}</button></div>
@@ -606,8 +608,8 @@ function formRows(g, showDrill = true) {
 }
 function openForm(t) {
   const g = GUIA[t.id];
-  openModal(`<h3>📋 Formulário · ${esc(t.title)}</h3><p class="small muted">Toque em <b>20×</b> em qualquer linha para treinar 20 questões só daquela regra.</p>${formRows(g, true)}
-    <h4>Como usar o formulário</h4>${FORM_COMO}<p class="small"><b>Neste tópico:</b> ${g.how}</p>
+  openModal(`<h2>📋 Formulário · ${esc(t.title)}</h2><p class="small muted">Toque em <b>20×</b> em qualquer linha para treinar 20 questões só daquela regra.</p>${formRows(g, true)}
+    <h3>Como usar o formulário</h3>${FORM_COMO}<p class="small"><b>Neste tópico:</b> ${g.how}</p>
     ${g.real ? `<div class="real-box"><b>🌍 No mundo real:</b> ${esc(g.real)}</div>` : ''}
     <div class="actions"><button class="btn" id="fMemo">🧠 Treinar para decorar</button><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
   $('#fMemo').onclick = () => openMemo(t);
@@ -615,7 +617,7 @@ function openForm(t) {
 }
 function openStart(t, L) {
   const [goal, steps] = GUIA[t.id].lv[L - 1];
-  openModal(`<h3>🧭 Por onde começar? · nível ${L}</h3><p><b>Objetivo:</b> ${goal}</p>
+  openModal(`<h2>🧭 Por onde começar? · nível ${L}</h2><p><b>Objetivo:</b> ${goal}</p>
     <div class="help"><b>Roteiro:</b><ol>${steps.split('|').map(s => `<li>${s}</li>`).join('')}</ol></div>
     <p class="small muted">Ainda travado? Abra o <b>Formulário</b> para achar a fórmula certa, ou toque em <b>Ajuda</b> para uma dica com os números desta questão.</p>
     <div class="actions"><button class="btn" id="sForm">📋 Formulário</button><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`);
@@ -626,12 +628,12 @@ function openMemo(t) {
   const card = () => {
     if (k >= order.length) {
       S.memo = S.memo || {}; if (!S.memo[t.id] || ok > S.memo[t.id]) { S.memo[t.id] = ok; save(); }
-      openModal(`<h3>🧠 Decorar · resultado</h3><div class="big">${ok} de ${order.length}</div><p style="text-align:center">${ok === order.length ? 'Você lembrou de todas!' : 'Treine de novo até lembrar de todas. Os erros de hoje são os acertos de amanhã.'}</p>
+      openModal(`<h2>🧠 Decorar · resultado</h2><div class="big">${ok} de ${order.length}</div><p style="text-align:center">${ok === order.length ? 'Você lembrou de todas!' : 'Treine de novo até lembrar de todas. Os erros de hoje são os acertos de amanhã.'}</p>
         <div class="actions" style="justify-content:center"><button class="btn primary" id="mAgain">Treinar de novo</button><button class="btn" id="mForm">Ver formulário</button><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);
       $('#mAgain').onclick = () => openMemo(t); $('#mForm').onclick = () => openForm(t); return;
     }
     const [l, r, u] = g.f[order[k]];
-    openModal(`<h3>🧠 Decorar · ${k + 1}/${order.length}</h3><p class="small muted">Tente lembrar o resultado antes de virar o cartão. Fale em voz alta ou escreva no rascunho.</p>
+    openModal(`<h2>🧠 Decorar · ${k + 1}/${order.length}</h2><p class="small muted">Tente lembrar o resultado antes de virar o cartão. Fale em voz alta ou escreva no rascunho.</p>
       <div class="flash"><div class="fl">${l}</div><div class="farr">→ ?</div><div id="fBack" class="hidden"><div class="fr2">${r}</div>${u ? `<div class="fu">${u}</div>` : ''}</div></div>
       <div class="actions" id="fBtns"><button class="btn primary" id="fShow">Virar cartão</button><button class="btn ghost" onclick="closeModal()">Sair</button></div>`);
     $('#fShow').onclick = () => { $('#fBack').classList.remove('hidden'); $('#fBtns').innerHTML = '<button class="btn" id="fNo">Não lembrei</button><button class="btn primary" id="fYes">Lembrei</button>'; $('#fNo').onclick = () => { k++; card(); }; $('#fYes').onclick = () => { ok++; k++; card(); }; };
@@ -651,7 +653,7 @@ function viewFormHub(filterCat = 'Todas') {
   const pct = Math.round((doneQ / totalQ) * 100);
   const cats = filterCat === 'Todas' ? ['Derivadas', 'Integrais'] : [filterCat];
   let html = `<div class="sheet margin">
-    <div class="qhead"><button class="btn small ghost" id="inBack">←</button><h2 style="margin:0;flex:1">Formulário de Cálculo</h2></div>
+    <div class="qhead"><button class="btn small ghost" id="inBack" aria-label="Voltar">←</button><h1 class="qtitle" style="flex:1">Formulário de Cálculo</h1></div>
     <p class="small muted">Cada regra tem <b>20 questões</b> para você bater o olho e saber qual fórmula usar na hora.</p>
     <div class="row small muted" style="margin-bottom:4px">Progresso do Formulário: ${doneQ} de ${totalQ} questões (${pct}%)</div>
     <div class="progressbar"><i style="width:${pct}%"></i></div>
@@ -706,7 +708,7 @@ function viewFormulaDrill(opts) {
   const stCur = qStat(cur.qid);
   const diffLab = LV_NAMES[Math.min(4, Math.floor(qIdx / 4))];
   $('#app').innerHTML = `<div class="sheet margin">
-    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${esc(title)} · ${diffLab}</span><span class="small muted">${qIdx + 1}/${DRILL_TOTAL}</span></div>
+    <div class="qhead"><button class="btn small ghost" id="bk" aria-label="Voltar">←</button><h1 class="qtitle t">${esc(title)} · ${diffLab}</h1><span class="small muted">${qIdx + 1}/${DRILL_TOTAL}</span></div>
     <div class="qnav">
       <button class="btn small" id="dPrev" ${qIdx <= 0 ? 'disabled' : ''}>◀ Anterior</button>
       <button class="btn small ghost qnav-mid" id="dList">☰ Lista · ${dotHtml(stCur && stCur.mark)} ${qIdx + 1}/${DRILL_TOTAL}</button>
@@ -718,7 +720,7 @@ function viewFormulaDrill(opts) {
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
     <div class="actions"><button class="btn primary" id="check">Conferir</button><button class="btn" id="help">Ajuda / Passo a passo</button><button class="btn small" id="askAi">🤖 Professor IA</button></div>
     ${markBarHtml(cur.qid)}
-    <div id="fb"></div><div id="helpbox"></div>
+    <div id="fb" role="status" aria-live="polite"></div><div id="helpbox"></div>
     ${realText ? `<div class="real-box"><b>🌍 Onde isso é útil no mundo real:</b> ${esc(realText)}</div>` : ''}
   </div>`;
 
@@ -734,7 +736,7 @@ function viewFormulaDrill(opts) {
   $('#dExLike').onclick = () => {
     const exR = makeRng(((Date.now() ^ 0x51f15e) >>> 0));
     const ex = rule ? rule.gen(qIdx, exR) : genTopicFormDrill(opts.t, opts.rowIdx, qIdx, exR);
-    openModal(`<h3>📘 Exemplo resolvido parecido</h3><div class="prompt">${ex.html}</div><div class="help"><b>Resolução passo a passo:</b><ol>${ex.steps.map(s => `<li>${s}</li>`).join('')}</ol></div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar e fazer a minha</button></div>`);
+    openModal(`<h2>📘 Exemplo resolvido parecido</h2><div class="prompt">${ex.html}</div><div class="help"><b>Resolução passo a passo:</b><ol>${ex.steps.map(s => `<li>${s}</li>`).join('')}</ol></div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar e fazer a minha</button></div>`);
   };
   $('#check').onclick = () => {
     if (cur.done) {
@@ -778,7 +780,7 @@ function toggleStepCheck() {
   if (box.innerHTML) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="step-panel">
     <div class="small"><b>Conferir passo intermediário</b> — digite uma linha do seu desenvolvimento (ex.: <code>3x = 9</code> ou uma expressão intermediária) para conferir antes da resposta final.</div>
-    <div class="step-row"><input id="stepIn" class="search" style="margin:0;flex:1" placeholder="Digite seu passo aqui…"><button class="btn small primary" id="stepGo">Conferir linha</button></div>
+    <div class="step-row"><input id="stepIn" class="search" style="margin:0;flex:1" aria-label="Passo intermediário" placeholder="Digite seu passo aqui…"><button class="btn small primary" id="stepGo">Conferir linha</button></div>
     <div id="stepLog"></div>
   </div>`;
   $('#stepGo').onclick = runStepCheck;
@@ -793,7 +795,9 @@ function runStepCheck() {
   let ok = false, note = '';
   try {
     if (line.includes('=') && (a.t === 'num' || a.t === 'frac')) {
-      const [L, R] = line.split('=');
+      const eq = line.indexOf('=');
+      const L = line.slice(0, eq), R = line.slice(eq + 1);
+      if (!L.trim() || !R.trim() || R.includes('=')) throw new Error('Escreva apenas uma igualdade (ex.: 3x = 9).');
       const val = a.t === 'frac' ? a.n / a.d : a.v;
       const lv = compile(L)({ x: val, y: val, t: val, s: val });
       const rv = compile(R)({ x: val, y: val, t: val, s: val });
@@ -1015,9 +1019,19 @@ class Plot {
 }
 
 // ---------- anotações ----------
+let notesReturnEl = null;
 function toggleNotes(open) {
-  const d = $('#notes'); const o = open ?? !d.classList.contains('open'); d.classList.toggle('open', o); d.setAttribute('aria-hidden', !o);
-  if (o) { $('#notesGeral').value = S.notes.geral || ''; notesShown = NOTES_PAGE; $('#notesList').innerHTML = ''; requestAnimationFrame(() => setTimeout(renderNotesList, 0)); }
+  const d = $('#notes'); const o = open ?? !d.classList.contains('open');
+  if (o && !d.classList.contains('open')) notesReturnEl = document.activeElement;
+  d.classList.toggle('open', o); d.setAttribute('aria-hidden', String(!o)); d.inert = !o;
+  $('#topbar').inert = o; $('#app').inert = o;
+  if (o) {
+    $('#notesGeral').value = S.notes.geral || ''; notesShown = NOTES_PAGE; $('#notesList').innerHTML = '';
+    requestAnimationFrame(() => { $('#notesGeral').focus({ preventScroll: true }); setTimeout(renderNotesList, 0); });
+  } else if (notesReturnEl && notesReturnEl.isConnected && typeof notesReturnEl.focus === 'function') {
+    const ret = notesReturnEl; notesReturnEl = null;
+    requestAnimationFrame(() => ret.focus({ preventScroll: true }));
+  }
 }
 // mostra as anotações em páginas de 25 (abrir com centenas de notas era lento)
 const NOTES_PAGE = 25; let notesShown = NOTES_PAGE;
@@ -1038,8 +1052,29 @@ window.addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTi
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) { clearTimeout(saveTimer); save(); } });
 
 // ---------- modal / tema / topo ----------
-function openModal(h) { $('#modalC').innerHTML = h; $('#modal').classList.remove('hidden'); }
-function closeModal() { $('#modal').classList.add('hidden'); $('#modalC').innerHTML = ''; }
+let modalReturnEl = null;
+function openModal(h) {
+  const m = $('#modal');
+  if (m.classList.contains('hidden')) modalReturnEl = document.activeElement;
+  const mc = $('#modalC');
+  mc.innerHTML = h;
+  const tit = mc.querySelector('h2, h3');
+  if (tit) { tit.id = tit.id || 'modalTit'; m.setAttribute('aria-labelledby', tit.id); m.removeAttribute('aria-label'); }
+  else { m.removeAttribute('aria-labelledby'); m.setAttribute('aria-label', 'Janela'); }
+  m.classList.remove('hidden');
+  $('#topbar').inert = true; $('#app').inert = true; $('#notes').inert = true;
+  requestAnimationFrame(() => { if (!mc.contains(document.activeElement)) mc.focus({ preventScroll: true }); });
+}
+function closeModal() {
+  const m = $('#modal'); if (m.classList.contains('hidden')) return;
+  m.classList.add('hidden'); $('#modalC').innerHTML = '';
+  const notesOpen = $('#notes').classList.contains('open');
+  $('#topbar').inert = notesOpen; $('#app').inert = notesOpen; $('#notes').inert = !notesOpen;
+  if (modalReturnEl && modalReturnEl.isConnected && typeof modalReturnEl.focus === 'function') {
+    const ret = modalReturnEl; modalReturnEl = null;
+    requestAnimationFrame(() => ret.focus({ preventScroll: true }));
+  }
+}
 window.closeModal = closeModal;
 const THEMES = [
   { id: 'light', name: 'Papel Claro', meta: '#fbfbf7', sw: ['#fbfbf7', '#ffffff', '#141414'] },
@@ -1064,7 +1099,7 @@ function openThemeModal() {
     <span class="theme-sw">${th.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>
     <span class="small"><b>${th.name}</b></span>
   </button>`).join('');
-  openModal(`<h3>🎨 Temas (cores calmas foscas)</h3>
+  openModal(`<h2>🎨 Temas (cores calmas foscas)</h2>
     <p class="small muted">Escolha o tom mais confortável para estudar por longos períodos:</p>
     <div class="theme-grid">${cards}</div>
     <div class="actions"><button class="btn primary" onclick="closeModal()">Pronto</button></div>`);
@@ -1084,7 +1119,7 @@ $('#btnNotesClose').onclick = () => toggleNotes(false);
 $('#notesGeral').oninput = e => { S.notes.geral = e.target.value; saveSoon(); };
 let searchTimer; $('#notesSearch').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { notesShown = NOTES_PAGE; renderNotesList(); }, 200); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && back()) e.preventDefault(); });
 const _save = save; save = function () { _save(); updateTop(); };
 // Trilha de cálculo reorganizada (versão 2): quem já tinha um tópico liberado continua com ele liberado.
 if (S.name && S.ver !== 2) {
